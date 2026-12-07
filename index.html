@@ -148,18 +148,33 @@
     }
     .theme-btn.active { background: var(--gold); color: var(--ink); }
 
-    /* Product image upload feedback */
+    /* Product image feedback (sheet / upload status) */
     .image-feedback {
-      display: none;
+      display: flex;
       align-items: center;
-      gap: 0.6rem;
-      margin-top: 0.6rem;
+      gap: 0.8rem;
+      margin-top: 0.7rem;
+      min-height: 44px;
     }
-    .image-feedback img {
-      width: 36px; height: 36px;
-      object-fit: contain;
-      background: #F5F6F8;
+    .image-feedback .thumb {
+      width: 44px; height: 44px;
+      flex-shrink: 0;
+      background: #F5F6F8 center / contain no-repeat;
+      border: 1px solid rgba(255,255,255,0.15);
     }
+    .image-feedback .thumb.empty { background-image: none; opacity: 0.25; }
+    .image-note {
+      flex: 1;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--steel);
+      line-height: 1.5;
+    }
+    .image-note.ok   { color: #10b981; }
+    .image-note.warn { color: var(--gold); }
     .image-feedback button {
       background: none;
       border: 1px solid rgba(255,255,255,0.15);
@@ -168,10 +183,13 @@
       font-size: 0.65rem;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      padding: 0.4rem 0.7rem;
+      padding: 0.45rem 0.8rem;
       cursor: pointer;
+      white-space: nowrap;
     }
-    .image-feedback button:hover { color: var(--red); border-color: var(--red); }
+    .image-feedback button:hover { color: var(--gold); border-color: var(--gold); }
+    .image-feedback button.danger:hover { color: var(--red); border-color: var(--red); }
+    .image-feedback button[hidden] { display: none; }
 
     .status-bar {
       margin-top: 1.25rem;
@@ -223,8 +241,8 @@
     .btn-download:hover:not(:disabled) { filter: brightness(0.95); }
     .btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
-    /* ── LIVE PREVIEW ── */
-    .preview-wrap { max-width: 900px; margin: 0 auto; display: none; }
+    /* ── LIVE PREVIEW (card is rendered at true size, then scaled to fit the page) ── */
+    .preview-wrap { max-width: 900px; margin: 0 auto; display: none; padding: 0 0 1rem; }
     .preview-wrap.visible { display: block; }
     .preview-label {
       font-family: 'Space Mono', monospace;
@@ -235,264 +253,8 @@
       color: var(--steel);
       margin-bottom: 0.75rem;
     }
-    .preview-scroll { overflow-x: auto; padding-bottom: 1rem; }
-
-    /* ── THE CARD (1080×1080 target, scaled for display) ── */
-    #preorder-card {
-      /* theme tokens — overridden by .theme-light below */
-      --card-bg: var(--ink);
-      --tile-bg: var(--ink2);
-      --headline: #ffffff;
-      --eyebrow-c: var(--gold);
-      --meta-deadline: var(--gold);
-      --meta-eta: #ffffff;
-      --cta-bg: var(--ink2);
-      --cta-label: var(--steel);
-      --cta-url: var(--gold);
-      --wordmark-plain: #ffffff;
-      --sq-a: rgba(44,95,174,0.2);
-      --sq-b: rgba(225,50,57,0.18);
-
-      width: 1080px;
-      min-height: 1080px;
-      background: var(--card-bg);
-      position: relative;
-      overflow: hidden;
-      transform-origin: top left;
-      transform: scale(0.5);
-      margin-bottom: -540px;
-      font-family: 'Poppins', sans-serif;
-      transition: background 0.15s;
-    }
-    #preorder-card.theme-light {
-      --card-bg: #ffffff;
-      --tile-bg: #F5F6F8;
-      --headline: var(--ink);
-      --eyebrow-c: var(--blue);
-      --meta-deadline: var(--red);
-      --meta-eta: var(--ink);
-      --cta-bg: var(--ink);
-      --cta-label: var(--gold);
-      --cta-url: #ffffff;
-      --wordmark-plain: var(--ink);
-      --sq-a: rgba(44,95,174,0.28);
-      --sq-b: rgba(225,50,57,0.24);
-    }
-
-    /* Decorative rotated square outlines (replaces old glow circles) */
-    .bg-square {
-      position: absolute;
-      border: 8px solid;
-      pointer-events: none;
-      z-index: 1;
-    }
-    .bg-square-a { border-color: var(--sq-a); }
-    .bg-square-b { border-color: var(--sq-b); }
-
-    /* Product image frame — always a light mat so any product shot stays visible on either theme */
-    .card-image-frame {
-      position: relative; z-index: 2;
-      margin: 36px 56px 0;
-      height: 420px;
-      background: #F5F6F8;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 40px;
-    }
-    .card-image-frame img { max-width: 100%; max-height: 100%; object-fit: contain; }
-
-    /* CTA / link segment */
-    .cta-bar {
-      position: relative; z-index: 2;
-      margin: 40px 56px 0;
-      background: var(--cta-bg);
-      padding: 24px 28px;
-      border-left: 4px solid var(--gold);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .cta-bar-label {
-      font-family: 'Space Mono', monospace;
-      font-size: 0.85rem;
-      font-weight: 700;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--cta-label);
-    }
-    .cta-bar-url {
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 1.7rem;
-      font-weight: 700;
-      letter-spacing: 0.01em;
-      color: var(--cta-url);
-    }
-
-    /* Header row inside card */
-    .card-header {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 40px 56px 0;
-    }
-    .card-logo { height: 88px; width: auto; }
-    .card-wordmark {
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 2.6rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: -0.01em;
-      color: var(--wordmark-plain);
-      line-height: 1;
-    }
-    .card-wordmark .w-blue { color: var(--blue); }
-    .card-wordmark .w-red  { color: var(--red); }
-    .card-wordmark .w-gold { color: var(--gold); }
-
-    /* Tag row */
-    .card-tags {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      gap: 16px;
-      padding: 36px 56px 0;
-    }
-    .card-tag-inner {
-      font-family: 'Space Mono', monospace;
-      font-size: 0.95rem;
-      font-weight: 700;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      padding: 8px 20px;
-    }
-
-    /* Item name */
-    .card-name { position: relative; z-index: 2; padding: 40px 56px 0; }
-    .card-name .eyebrow {
-      font-family: 'Space Mono', monospace;
-      font-size: 0.95rem;
-      font-weight: 700;
-      letter-spacing: 0.35em;
-      text-transform: uppercase;
-      color: var(--eyebrow-c);
-      margin-bottom: 12px;
-      display: block;
-    }
-    .card-name h2 {
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 5rem;
-      font-weight: 700;
-      line-height: 0.92;
-      color: var(--headline);
-      text-transform: uppercase;
-      letter-spacing: -0.01em;
-      max-width: 900px;
-      word-break: break-word;
-    }
-
-    /* Price tiles */
-    .card-stats { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 48px 56px 0; }
-    .stat-tile { background: var(--tile-bg); padding: 26px 24px; border-left: 4px solid; }
-    .stat-tile .tile-label {
-      font-family: 'Space Mono', monospace;
-      font-size: 0.85rem;
-      font-weight: 700;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--steel);
-      margin-bottom: 10px;
-    }
-    .stat-tile .tile-value {
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 2.8rem;
-      font-weight: 700;
-      color: var(--headline);
-      line-height: 1;
-    }
-    .dp-panel {
-      position: relative; z-index: 2;
-      margin: 20px 56px 0;
-      background: var(--gold);
-      color: var(--ink);
-      padding: 30px 32px;
-    }
-    .dp-panel .dp-label {
-      font-family: 'Space Mono', monospace;
-      font-size: 0.85rem;
-      font-weight: 700;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      opacity: 0.75;
-      margin-bottom: 8px;
-    }
-    .dp-panel .dp-value {
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 3.4rem;
-      font-weight: 700;
-      line-height: 1;
-    }
-    .dp-panel .dp-sub {
-      font-family: 'Poppins', sans-serif;
-      font-size: 0.9rem;
-      font-weight: 600;
-      opacity: 0.75;
-      margin-top: 8px;
-    }
-
-    /* Divider */
-    .card-divider { position: relative; z-index: 2; margin: 44px 56px 0; }
-
-    /* Meta row */
-    .card-meta { position: relative; z-index: 2; display: flex; gap: 56px; padding: 40px 56px 0; }
-    .meta-item .meta-label {
-      font-family: 'Space Mono', monospace;
-      font-size: 0.8rem;
-      font-weight: 700;
-      letter-spacing: 0.25em;
-      text-transform: uppercase;
-      color: var(--steel);
-      margin-bottom: 10px;
-    }
-    .meta-item .meta-value {
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 2.1rem;
-      font-weight: 700;
-      color: var(--meta-eta);
-    }
-    .meta-item .meta-value.deadline-accent { color: var(--meta-deadline); }
-
-    /* Footer */
-    .card-footer {
-      position: relative; z-index: 2;
-      padding: 48px 56px 0;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-    }
-    .footer-disclaimer {
-      font-family: 'Poppins', sans-serif;
-      font-style: italic;
-      font-size: 0.85rem;
-      font-weight: 500;
-      color: var(--steel);
-      max-width: 580px;
-      line-height: 1.6;
-    }
-    .footer-handle {
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 1.4rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      color: var(--blue);
-      text-align: right;
-    }
-
-    .card-bottom-space { height: 48px; }
+    .preview-stage { position: relative; overflow: hidden; margin: 0 auto; }
+    #preorder-card { position: absolute; left: 0; top: 0; transform-origin: top left; }
 
     /* ── LOADING OVERLAY ── */
     #loading {
@@ -532,7 +294,7 @@
 
 <!-- HEADER -->
 <header>
-  <img class="logo" src="https://i.imgur.com/placeholder.png" id="logo-img" alt="Crate Drop Collective">
+  <img class="logo" src="" id="logo-img" alt="Crate Drop Collective">
   <div class="header-text">
     <div class="wordmark"><span class="w-blue">CRATE</span><span class="w-red">DROP</span> <span class="w-gold">COLLECTIVE</span></div>
     <p>Pre-Order Card Generator</p>
@@ -562,12 +324,23 @@
     </div>
   </div>
   <div style="margin-top:1.25rem;">
-    <label>Product Image (optional)</label>
-    <input type="file" id="product-image-upload" accept="image/*"
-      style="font-size:0.85rem;color:#94a3b8;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);padding:0.6rem 1rem;width:100%;cursor:pointer;">
+    <label>Product Image</label>
     <div class="image-feedback" id="product-image-feedback">
-      <img id="product-image-thumb" src="" alt="">
-      <button type="button" onclick="removeProductImage()">Remove</button>
+      <div class="thumb empty" id="product-image-thumb"></div>
+      <span class="image-note" id="image-note">Pick a product — its image loads from the sheet automatically.</span>
+      <button type="button" id="image-action-btn" class="danger" hidden onclick="toggleImage()">Remove</button>
+    </div>
+    <div style="margin-top:0.8rem;">
+      <label>Override With Your Own Image (optional)</label>
+      <input type="file" id="product-image-upload" accept="image/*"
+        style="font-size:0.85rem;color:#94a3b8;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);padding:0.6rem 1rem;width:100%;cursor:pointer;">
+    </div>
+  </div>
+  <div style="margin-top:1.25rem;">
+    <label>Image Fit</label>
+    <div class="theme-toggle">
+      <button type="button" id="fit-contain-btn" class="theme-btn active" onclick="setFit('contain')">Fit · whole item</button>
+      <button type="button" id="fit-cover-btn" class="theme-btn" onclick="setFit('cover')">Fill · crop to frame</button>
     </div>
   </div>
   <div id="status" class="status-bar loading" style="display:none"></div>
@@ -575,96 +348,15 @@
 
 <!-- ACTIONS -->
 <div class="action-row">
-  <button class="btn btn-primary" id="preview-btn" disabled onclick="buildCard()">Preview Card</button>
+  <button class="btn btn-primary" id="preview-btn" disabled onclick="buildCard({ scroll: true })">Preview Card</button>
   <button class="btn btn-download" id="download-btn" disabled onclick="downloadCard()">Download PNG</button>
 </div>
 
 <!-- PREVIEW -->
 <div class="preview-wrap" id="preview-wrap">
-  <p class="preview-label">Card Preview (50% scale)</p>
-  <div class="preview-scroll">
-    <div id="preorder-card">
-      <!-- decorative rotated squares -->
-      <div class="bg-square bg-square-a" style="width:220px;height:220px;right:-50px;bottom:60px;transform:rotate(12deg);"></div>
-      <div class="bg-square bg-square-b" style="width:160px;height:160px;left:-40px;top:200px;transform:rotate(-12deg);"></div>
-
-      <!-- top signal stripe -->
-      <div class="signal-stripe" style="position:relative;z-index:2;height:14px;"><div class="s-blue"></div><div class="s-red"></div><div class="s-gold"></div></div>
-
-      <!-- header -->
-      <div class="card-header">
-        <img class="card-logo" id="card-logo" src="" alt="CDC Logo">
-        <div class="card-wordmark" id="card-wordmark-fallback" style="display:none;"><span class="w-blue">CRATE</span><span class="w-red">DROP</span> <span class="w-gold">COLLECTIVE</span></div>
-      </div>
-
-      <!-- tags -->
-      <div class="card-tags">
-        <div class="tag-slant" style="background:#E13239;"><span class="card-tag-inner" style="color:#fff;">Pre-Order Open</span></div>
-        <div class="tag-slant" style="background:#FFC72C;"><span class="card-tag-inner" id="card-eta-tag" style="color:#14161C;">ETA TBA</span></div>
-      </div>
-
-      <!-- product image (optional) -->
-      <div class="card-image-frame" id="card-image-frame" style="display:none;">
-        <img id="card-product-image" src="" alt="Product">
-      </div>
-
-      <!-- product name -->
-      <div class="card-name">
-        <span class="eyebrow">Now Available for Pre-Order</span>
-        <h2 id="card-name-text">Product Name Here</h2>
-      </div>
-
-      <!-- stats -->
-      <div class="card-stats">
-        <div class="stat-tile" style="border-color:#2C5FAE;">
-          <div class="tile-label">Price / Unit</div>
-          <div class="tile-value" id="card-unit-price">₱0</div>
-        </div>
-        <div class="stat-tile" style="border-color:#E13239;">
-          <div class="tile-label" id="card-case-sub">Price / Case</div>
-          <div class="tile-value" id="card-case-price">₱0</div>
-        </div>
-      </div>
-      <div class="dp-panel panel-cut-sm">
-        <div class="dp-label">Down Payment (30%) — Reserve Your Slot</div>
-        <div class="dp-value" id="card-dp">₱0</div>
-        <div class="dp-sub" id="card-dp-sub">30% DP per unit to reserve</div>
-      </div>
-
-      <!-- divider -->
-      <div class="card-divider"><div class="signal-stripe" style="height:5px;"><div class="s-blue"></div><div class="s-red"></div><div class="s-gold"></div></div></div>
-
-      <!-- meta -->
-      <div class="card-meta">
-        <div class="meta-item">
-          <div class="meta-label">Pre-Order Deadline</div>
-          <div class="meta-value deadline-accent" id="card-deadline">TBA</div>
-        </div>
-        <div class="meta-item">
-          <div class="meta-label">Estimated Arrival (ETA)</div>
-          <div class="meta-value" id="card-eta">TBA</div>
-        </div>
-      </div>
-
-      <!-- CTA / link segment -->
-      <div class="cta-bar">
-        <span class="cta-bar-label">Reserve Your Slot At</span>
-        <span class="cta-bar-url">cratedrop.co/preorder</span>
-      </div>
-
-      <!-- footer -->
-      <div class="card-footer">
-        <div class="footer-disclaimer">
-          By placing a pre-order, you agree to the pre-order terms.<br>
-          30% deposit is required to reserve your slot. Non-refundable.
-        </div>
-        <div class="footer-handle">@CrateDropCollective</div>
-      </div>
-
-      <div class="card-bottom-space"></div>
-      <!-- bottom signal stripe -->
-      <div class="signal-stripe" style="position:relative;z-index:2;height:14px;"><div class="s-gold"></div><div class="s-red"></div><div class="s-blue"></div></div>
-    </div>
+  <p class="preview-label" id="preview-label">Card Preview</p>
+  <div class="preview-stage" id="preview-stage">
+    <div id="preorder-card"></div>
   </div>
 </div>
 
@@ -676,9 +368,7 @@
 
 <!-- Hidden full-res card for download -->
 <div id="hidden-card-wrap" style="position:absolute;left:-9999px;top:0;pointer-events:none;">
-  <div id="preorder-card-hires" style="width:1080px;min-height:1080px;background:#14161C;position:relative;overflow:hidden;font-family:'Poppins',sans-serif;">
-    <!-- identical content, filled by JS -->
-  </div>
+  <div id="preorder-card-hires"></div>
 </div>
 
 <script>
@@ -689,21 +379,252 @@
   const LOGO_PATH = "CDCPNGLOGO.png"; // local file — will be loaded as base64
   const PREORDER_URL = "cratedrop.co/preorder";
 
-  // Theme tokens for the hi-res (canvas-exported) build — kept as resolved hex
-  // rather than CSS var() since html2canvas's custom-property support is inconsistent.
+  // Card canvas. With a product image the post is portrait 4:5 (1080×1350) and the
+  // image frame stretches to fill whatever height is left. Without an image it is a
+  // 1080×1080 square and the product name grows to fill the space instead.
+  const CARD_W = 1080;
+  const CARD_H_IMAGE = 1350;
+  const CARD_H_PLAIN = 1080;
+  const DEFAULT_MAT = '#F5F6F8';
+
+  // Theme tokens, kept as resolved hex (html2canvas is inconsistent with CSS var())
   const THEMES = {
     dark:  { cardBg: '#14161C', tileBg: '#1F222B', headline: '#FFFFFF', eyebrow: '#FFC72C',
              metaDeadline: '#FFC72C', metaEta: '#FFFFFF', ctaBg: '#1F222B', ctaLabel: '#6B7280',
-             ctaUrl: '#FFC72C', wordmarkPlain: '#FFFFFF', sqA: 'rgba(44,95,174,0.2)', sqB: 'rgba(225,50,57,0.18)' },
+             ctaUrl: '#FFC72C', wordmarkPlain: '#FFFFFF', sqA: 'rgba(44,95,174,0.2)', sqB: 'rgba(225,50,57,0.18)',
+             frameBorder: 'rgba(255,255,255,0.10)' },
     light: { cardBg: '#FFFFFF', tileBg: '#F5F6F8', headline: '#14161C', eyebrow: '#2C5FAE',
              metaDeadline: '#E13239', metaEta: '#14161C', ctaBg: '#14161C', ctaLabel: '#FFC72C',
-             ctaUrl: '#FFFFFF', wordmarkPlain: '#14161C', sqA: 'rgba(44,95,174,0.28)', sqB: 'rgba(225,50,57,0.24)' }
+             ctaUrl: '#FFFFFF', wordmarkPlain: '#14161C', sqA: 'rgba(44,95,174,0.28)', sqB: 'rgba(225,50,57,0.24)',
+             frameBorder: 'rgba(20,22,28,0.10)' }
   };
 
   let inventory = [];
   let logoBase64 = null;
-  let productImageBase64 = null;
   let cardTheme = 'dark';
+  let imageFit = 'contain';
+
+  // Image state for the currently selected product
+  let sheetImage = null;      // { src, meta } auto-loaded from the sheet
+  let uploadedImage = null;   // { src, meta } manual override
+  let imageDismissed = false; // user pressed "Remove" on the sheet image
+  let imageStatus = 'idle';   // idle | loading | ok | missing | failed
+  let imageToken = 0;
+  let imagePending = Promise.resolve();
+  const imageCache = new Map();
+
+  // ─────────────────────────────────────
+  // TSV PARSING (handles quoted cells)
+  // ─────────────────────────────────────
+  function parseTSV(text) {
+    const rows = [];
+    let row = [], cell = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+        } else cell += c;
+      } else if (c === '"' && cell === '') {
+        quoted = true;
+      } else if (c === '\t') {
+        row.push(cell); cell = '';
+      } else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.map(r => r.map(c => c.trim()));
+  }
+
+  // ─────────────────────────────────────
+  // IMAGE URL DETECTION (from the sheet)
+  // ─────────────────────────────────────
+  const IMG_LIKE = /\.(png|jpe?g|webp|gif|avif)(\?|#|$)|imgur\.com|i\.ibb\.co|ibb\.co|postimg|googleusercontent\.com|drive\.google\.com|cloudinary|githubusercontent|cdn\./i;
+
+  function normalizeImageUrl(raw) {
+    if (!raw) return '';
+    const m = raw.match(/https?:\/\/[^\s"')]+/);   // also unwraps =IMAGE("https://…")
+    if (!m) return '';
+    let url = m[0];
+    let d = url.match(/drive\.google\.com\/file\/d\/([\w-]+)/) ||
+            (/drive\.google\.com/.test(url) && url.match(/[?&]id=([\w-]+)/));
+    if (d) return `https://lh3.googleusercontent.com/d/${d[1]}=w1400`;
+    d = url.match(/^https?:\/\/(?:www\.)?imgur\.com\/(\w+)$/);
+    if (d) return `https://i.imgur.com/${d[1]}.png`;
+    return url;
+  }
+
+  function findImageUrl(cols, imgCol) {
+    if (imgCol >= 0) {
+      const u = normalizeImageUrl(cols[imgCol]);
+      if (u) return u;
+    }
+    for (let i = 0; i < cols.length; i++) {
+      if (i === imgCol) continue;
+      const u = normalizeImageUrl(cols[i]);
+      if (u && IMG_LIKE.test(u)) return u;
+    }
+    return '';
+  }
+
+  // ─────────────────────────────────────
+  // IMAGE LOADING → base64 (so the PNG export never gets blocked by CORS)
+  // ─────────────────────────────────────
+  function blobToDataURL(blob) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onloadend = () => resolve(r.result);
+      r.onerror = reject;
+      r.readAsDataURL(blob);
+    });
+  }
+
+  async function fetchImageDataURL(url) {
+    if (imageCache.has(url)) return imageCache.get(url);
+    // 1st: straight from the host. 2nd: through a CORS-friendly image proxy for hosts that block browsers.
+    const attempts = [url, `https://images.weserv.nl/?url=${encodeURIComponent(url)}&w=1400&we`];
+    for (const u of attempts) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 12000);
+        const r = await fetch(u, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (!r.ok) continue;
+        const blob = await r.blob();
+        if (!blob.type.startsWith('image/')) continue;
+        const data = await blobToDataURL(blob);
+        imageCache.set(url, data);
+        return data;
+      } catch (e) { /* try next */ }
+    }
+    return null;
+  }
+
+  // Reads natural size and, if the picture has a clean flat background (typical product shot),
+  // returns that colour so the frame can blend with it instead of showing a boxy mat.
+  function analyzeImage(src) {
+    return new Promise(resolve => {
+      const im = new Image();
+      im.onload = () => {
+        let mat = null;
+        try {
+          const s = 48, c = document.createElement('canvas');
+          c.width = s; c.height = s;
+          const g = c.getContext('2d', { willReadFrequently: true });
+          g.drawImage(im, 0, 0, s, s);
+          const pts = [[0,0],[s-1,0],[0,s-1],[s-1,s-1],[s>>1,0],[s>>1,s-1],[0,s>>1],[s-1,s>>1]];
+          const px = pts.map(([x, y]) => g.getImageData(x, y, 1, 1).data);
+          const opaque = px.every(p => p[3] >= 240);
+          const spread = [0, 1, 2].map(ch => Math.max(...px.map(p => p[ch])) - Math.min(...px.map(p => p[ch])));
+          if (opaque && Math.max(...spread) <= 14) {
+            const avg = [0, 1, 2].map(ch => Math.round(px.reduce((a, p) => a + p[ch], 0) / px.length));
+            mat = `rgb(${avg[0]},${avg[1]},${avg[2]})`;
+          }
+        } catch (e) { /* leave mat null */ }
+        resolve({ w: im.naturalWidth, h: im.naturalHeight, mat });
+      };
+      im.onerror = () => resolve(null);
+      im.src = src;
+    });
+  }
+
+  function getActiveImage() {
+    if (uploadedImage) return { ...uploadedImage, source: 'upload' };
+    if (sheetImage && !imageDismissed) return { ...sheetImage, source: 'sheet' };
+    return null;
+  }
+
+  // ─────────────────────────────────────
+  // IMAGE FEEDBACK UI
+  // ─────────────────────────────────────
+  function renderImageFeedback() {
+    const thumb = document.getElementById('product-image-thumb');
+    const note = document.getElementById('image-note');
+    const btn = document.getElementById('image-action-btn');
+    const active = getActiveImage();
+
+    thumb.classList.toggle('empty', !active);
+    thumb.style.backgroundImage = active ? `url(${active.src})` : '';
+    note.className = 'image-note';
+    btn.hidden = true;
+
+    if (active) {
+      note.classList.add('ok');
+      note.textContent = active.source === 'upload' ? 'Using your uploaded image' : 'Auto-loaded from the inventory sheet';
+      btn.textContent = 'Remove';
+      btn.className = 'danger';
+      btn.hidden = false;
+    } else if (imageStatus === 'loading') {
+      note.textContent = '⟳ Loading image from sheet…';
+    } else if (sheetImage && imageDismissed) {
+      note.textContent = 'Sheet image hidden for this card';
+      btn.textContent = 'Use sheet image';
+      btn.className = '';
+      btn.hidden = false;
+    } else if (imageStatus === 'missing') {
+      note.classList.add('warn');
+      note.textContent = 'No image found in the sheet for this item — upload one below, or post without';
+    } else if (imageStatus === 'failed') {
+      note.classList.add('warn');
+      note.textContent = 'Sheet image link could not be loaded — upload one below';
+    } else {
+      note.textContent = 'Pick a product — its image loads from the sheet automatically.';
+    }
+  }
+
+  function toggleImage() {
+    if (uploadedImage) {
+      uploadedImage = null;
+      document.getElementById('product-image-upload').value = '';
+    } else {
+      imageDismissed = !imageDismissed;
+    }
+    renderImageFeedback();
+    refreshPreview();
+  }
+
+  function setFit(fit) {
+    imageFit = fit;
+    document.getElementById('fit-contain-btn').classList.toggle('active', fit === 'contain');
+    document.getElementById('fit-cover-btn').classList.toggle('active', fit === 'cover');
+    refreshPreview();
+  }
+
+  function initProductImageUpload() {
+    document.getElementById('product-image-upload').addEventListener('change', function () {
+      const file = this.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async e => {
+        const src = e.target.result;
+        uploadedImage = { src, meta: await analyzeImage(src) };
+        renderImageFeedback();
+        refreshPreview();
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function loadSheetImage(product) {
+    const token = ++imageToken;
+    sheetImage = null;
+    imageDismissed = false;
+    if (!product.imageUrl) { imageStatus = 'missing'; renderImageFeedback(); refreshPreview(); return; }
+
+    imageStatus = 'loading';
+    renderImageFeedback();
+    const data = await fetchImageDataURL(product.imageUrl);
+    if (token !== imageToken) return;           // user already picked something else
+    if (!data) { imageStatus = 'failed'; renderImageFeedback(); refreshPreview(); return; }
+    const meta = await analyzeImage(data);
+    if (token !== imageToken) return;
+    sheetImage = { src: data, meta };
+    imageStatus = 'ok';
+    renderImageFeedback();
+    refreshPreview();
+  }
 
   // ─────────────────────────────────────
   // CARD THEME TOGGLE
@@ -712,34 +633,7 @@
     cardTheme = theme;
     document.getElementById('theme-dark-btn').classList.toggle('active', theme === 'dark');
     document.getElementById('theme-light-btn').classList.toggle('active', theme === 'light');
-    document.getElementById('preorder-card').classList.toggle('theme-light', theme === 'light');
-    // Refresh the live preview immediately if one is already showing
-    if (document.getElementById('preview-wrap').classList.contains('visible')) buildCard();
-  }
-
-  // ─────────────────────────────────────
-  // PRODUCT IMAGE UPLOAD
-  // ─────────────────────────────────────
-  function initProductImageUpload() {
-    document.getElementById('product-image-upload').addEventListener('change', function() {
-      const file = this.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        productImageBase64 = e.target.result;
-        document.getElementById('product-image-thumb').src = productImageBase64;
-        document.getElementById('product-image-feedback').style.display = 'flex';
-        if (document.getElementById('preview-wrap').classList.contains('visible')) buildCard();
-      };
-      reader.readAsDataURL(file);
-    });
-  }
-
-  function removeProductImage() {
-    productImageBase64 = null;
-    document.getElementById('product-image-upload').value = '';
-    document.getElementById('product-image-feedback').style.display = 'none';
-    if (document.getElementById('preview-wrap').classList.contains('visible')) buildCard();
+    refreshPreview();
   }
 
   // ─────────────────────────────────────
@@ -748,12 +642,9 @@
   async function loadLogo() {
     try {
       const resp = await fetch(LOGO_PATH);
+      if (!resp.ok) return null;
       const blob = await resp.blob();
-      return new Promise(resolve => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result);
-        reader.readAsDataURL(blob);
-      });
+      return await blobToDataURL(blob);
     } catch {
       return null;
     }
@@ -768,41 +659,38 @@
     statusEl.className = 'status-bar loading';
     statusEl.textContent = '⟳  Connecting to inventory sheet…';
 
-    // Load logo
     logoBase64 = await loadLogo();
-    if (logoBase64) {
-      document.getElementById('logo-img').src = logoBase64;
-      document.getElementById('card-logo').src  = logoBase64;
-    } else {
-      // Fall back to the typographic wordmark if no logo file is present
-      document.getElementById('logo-img').style.display = 'none';
-      document.getElementById('card-logo').style.display = 'none';
-      document.getElementById('card-wordmark-fallback').style.display = 'block';
-    }
+    const headerLogo = document.getElementById('logo-img');
+    if (logoBase64) headerLogo.src = logoBase64; else headerLogo.style.display = 'none';
 
-    // Fetch inventory
     try {
       const resp = await fetch(SHEET_URL);
       if (!resp.ok) throw new Error('Network response was not ok');
-      const text = await resp.text();
-      const rows = text.trim().split('\n').slice(1); // skip header row
-      inventory = rows
-        .map(row => {
-          const cols = row.split('\t').map(c => c.trim());
+      const rows = parseTSV(await resp.text());
+      const header = (rows[0] || []).map(h => h.toLowerCase());
+
+      // Find the image column by its header name; if there isn't one we scan each row for an image link.
+      let imgCol = header.findIndex(h => /image|img|photo|picture|\bpic\b|thumb/.test(h));
+      if (imgCol < 0) imgCol = header.findIndex(h => /^(url|link)s?$/.test(h));
+
+      inventory = rows.slice(1)
+        .map(cols => {
           const id        = cols[0] || '';
           const name      = cols[1] || '';
-          const unitPrice = parseFloat(cols[4]?.replace(/[^0-9.]/g, '')) || 0;
+          const unitPrice = parseFloat((cols[4] || '').replace(/[^0-9.]/g, '')) || 0;
           const upc       = parseInt(cols[5]) || 1;
           const casePrice = unitPrice * upc;
           const eta       = cols[6] || 'TBA';
+          const imageUrl  = findImageUrl(cols, imgCol);
           if (!name) return null;
-          return { id, name, unitPrice, unitsPerCase: upc, casePrice, eta };
+          return { id, name, unitPrice, unitsPerCase: upc, casePrice, eta, imageUrl };
         })
         .filter(Boolean);
 
       populateSelect();
+      const withImg = inventory.filter(p => p.imageUrl).length;
       statusEl.className = 'status-bar success';
-      statusEl.textContent = `✓  Loaded ${inventory.length} product(s) from inventory sheet.`;
+      statusEl.textContent = `✓  Loaded ${inventory.length} product(s) from inventory sheet — ${withImg} with an image.`;
     } catch (err) {
       statusEl.className = 'status-bar error';
       statusEl.textContent = `✗  Could not load inventory: ${err.message}. Check sheet is published publicly.`;
@@ -825,78 +713,224 @@
 
   function onProductChange() {
     const idx = document.getElementById('product-select').value;
-    const btn = document.getElementById('preview-btn');
-    btn.disabled = (idx === '');
+    document.getElementById('preview-btn').disabled = (idx === '');
+
+    // a manual upload belongs to the previous product — drop it
+    uploadedImage = null;
+    document.getElementById('product-image-upload').value = '';
+
+    if (idx === '') {
+      imageToken++; sheetImage = null; imageStatus = 'idle';
+      renderImageFeedback();
+      return;
+    }
+    const product = inventory[parseInt(idx)];
+    sheetImage = null; imageDismissed = false;          // never show the previous product's picture
+    buildCard({ scroll: false });                       // show the card right away…
+    imagePending = loadSheetImage(product);             // …the image drops in as soon as it arrives
   }
 
   // ─────────────────────────────────────
-  // BUILD CARD (preview)
+  // CARD RENDERING (one renderer for both preview and PNG export)
   // ─────────────────────────────────────
-  function buildCard() {
-    const idx      = parseInt(document.getElementById('product-select').value);
-    const deadline = document.getElementById('deadline-input').value.trim() || 'TBA';
-    const product  = inventory[idx];
-    if (!product) return;
+  function cardHeightFor(hasImage) { return hasImage ? CARD_H_IMAGE : CARD_H_PLAIN; }
 
+  function buildCardHTML(product, deadline, dp, img) {
+    const T = THEMES[cardTheme];
+    const BLUE = '#2C5FAE', RED = '#E13239', GOLD = '#FFC72C', STEEL = '#6B7280';
+    const hasImg = !!img;
+
+    const logoTag = logoBase64
+      ? `<img src="${logoBase64}" style="height:76px;width:auto;display:block;" alt="CDC Logo">`
+      : `<div style="font-family:'Rajdhani',sans-serif;font-size:2.4rem;font-weight:700;text-transform:uppercase;letter-spacing:-0.01em;color:${T.wordmarkPlain};line-height:1;">CRATE<span style="color:${BLUE};">DROP</span> <span style="color:${GOLD};">COLLECTIVE</span></div>`;
+
+    const stripe = (h, colors = [BLUE, RED, GOLD]) => `
+      <div style="position:relative;z-index:2;display:flex;flex:none;height:${h}px;width:100%;">
+        <div style="flex:1;transform:skewX(-25deg);margin:0 -3px;background:${colors[0]};"></div>
+        <div style="flex:1;transform:skewX(-25deg);margin:0 -3px;background:${colors[1]};"></div>
+        <div style="flex:1;transform:skewX(-25deg);margin:0 -3px;background:${colors[2]};"></div>
+      </div>`;
+
+    // The image frame is the flexible part of the card: it takes all height left over after the
+    // text blocks, and the picture is fitted inside it (contain) or cropped to it (cover).
+    const cover = imageFit === 'cover';
+    const mat = (img && img.meta && img.meta.mat) || DEFAULT_MAT;
+    const inset = cover ? 0 : 26;
+    const imageBlock = hasImg ? `
+      <div style="position:relative;flex:1;min-height:180px;margin-top:22px;background:${cover ? DEFAULT_MAT : mat};border:2px solid ${T.frameBorder};overflow:hidden;">
+        <div style="position:absolute;left:${inset}px;right:${inset}px;top:${inset}px;bottom:${inset}px;background-image:url('${img.src}');background-repeat:no-repeat;background-position:center;background-size:${cover ? 'cover' : 'contain'};"></div>
+      </div>` : '';
+
+    const nameBlock = `
+      <div style="flex:${hasImg ? 'none' : '1'};min-height:0;display:flex;flex-direction:column;justify-content:center;padding-top:${hasImg ? 24 : 0}px;">
+        <span style="display:block;font-family:'Space Mono',monospace;font-size:0.95rem;font-weight:700;letter-spacing:0.35em;text-transform:uppercase;color:${T.eyebrow};margin-bottom:10px;">Now Available for Pre-Order</span>
+        <h2 data-fit="name" style="font-family:'Rajdhani',sans-serif;font-size:${hasImg ? 72 : 110}px;font-weight:700;line-height:0.92;color:${T.headline};text-transform:uppercase;letter-spacing:-0.01em;max-width:968px;word-break:break-word;">${escapeHtml(product.name)}</h2>
+      </div>`;
+
+    const label = `font-family:'Space Mono',monospace;font-weight:700;text-transform:uppercase;`;
+
+    return `
+      <div style="position:absolute;width:220px;height:220px;right:-50px;bottom:60px;border:8px solid ${T.sqA};transform:rotate(12deg);pointer-events:none;z-index:1;"></div>
+      <div style="position:absolute;width:160px;height:160px;left:-40px;top:200px;border:8px solid ${T.sqB};transform:rotate(-12deg);pointer-events:none;z-index:1;"></div>
+
+      ${stripe(14)}
+
+      <div style="position:relative;z-index:2;flex:none;display:flex;justify-content:space-between;align-items:center;padding:30px 56px 0;">${logoTag}</div>
+
+      <div style="position:relative;z-index:2;flex:none;display:flex;gap:16px;padding:22px 56px 0;">
+        <div style="display:inline-block;transform:skewX(-12deg);background:${RED};">
+          <span style="display:inline-block;transform:skewX(12deg);${label}font-size:0.95rem;letter-spacing:0.15em;color:#fff;padding:8px 20px;">Pre-Order Open</span>
+        </div>
+        <div style="display:inline-block;transform:skewX(-12deg);background:${GOLD};">
+          <span style="display:inline-block;transform:skewX(12deg);${label}font-size:0.95rem;letter-spacing:0.15em;color:#14161C;padding:8px 20px;">ETA ${escapeHtml(product.eta)}</span>
+        </div>
+      </div>
+
+      <div style="position:relative;z-index:2;flex:1;min-height:0;display:flex;flex-direction:column;padding:0 56px;">
+        ${imageBlock}
+        ${nameBlock}
+      </div>
+
+      <div style="position:relative;z-index:2;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:26px 56px 0;">
+        <div style="background:${T.tileBg};padding:18px 22px;border-left:4px solid ${BLUE};">
+          <div style="${label}font-size:0.8rem;letter-spacing:0.2em;color:${STEEL};margin-bottom:8px;">Price / Unit</div>
+          <div style="font-family:'Rajdhani',sans-serif;font-size:2.6rem;font-weight:700;color:${T.headline};line-height:1;">₱${product.unitPrice.toLocaleString()}</div>
+        </div>
+        <div style="background:${T.tileBg};padding:18px 22px;border-left:4px solid ${RED};">
+          <div style="${label}font-size:0.8rem;letter-spacing:0.2em;color:${STEEL};margin-bottom:8px;">Price / Case (${product.unitsPerCase} units)</div>
+          <div style="font-family:'Rajdhani',sans-serif;font-size:2.6rem;font-weight:700;color:${T.headline};line-height:1;">₱${product.casePrice.toLocaleString()}</div>
+        </div>
+      </div>
+
+      <div style="position:relative;z-index:2;flex:none;margin:16px 56px 0;background:${GOLD};color:#14161C;padding:20px 28px;display:flex;align-items:center;justify-content:space-between;gap:20px;">
+        <div>
+          <div style="${label}font-size:0.8rem;letter-spacing:0.2em;opacity:0.75;margin-bottom:6px;">Down Payment (30%) — Reserve Your Slot</div>
+          <div style="font-family:'Poppins',sans-serif;font-size:0.9rem;font-weight:600;opacity:0.75;">30% DP per unit to reserve</div>
+        </div>
+        <div style="font-family:'Rajdhani',sans-serif;font-size:3.4rem;font-weight:700;line-height:1;white-space:nowrap;">₱${dp.toLocaleString()}</div>
+      </div>
+
+      <div style="flex:none;margin:26px 56px 0;">${stripe(5)}</div>
+
+      <div style="position:relative;z-index:2;flex:none;display:flex;gap:56px;padding:22px 56px 0;">
+        <div>
+          <div style="${label}font-size:0.8rem;letter-spacing:0.25em;color:${STEEL};margin-bottom:8px;">Pre-Order Deadline</div>
+          <div style="font-family:'Rajdhani',sans-serif;font-size:2rem;font-weight:700;color:${T.metaDeadline};">${escapeHtml(deadline)}</div>
+        </div>
+        <div>
+          <div style="${label}font-size:0.8rem;letter-spacing:0.25em;color:${STEEL};margin-bottom:8px;">Estimated Arrival (ETA)</div>
+          <div style="font-family:'Rajdhani',sans-serif;font-size:2rem;font-weight:700;color:${T.metaEta};">${escapeHtml(product.eta)}</div>
+        </div>
+      </div>
+
+      <div style="position:relative;z-index:2;flex:none;margin:22px 56px 0;background:${T.ctaBg};padding:18px 26px;border-left:4px solid ${GOLD};display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <span style="${label}font-size:0.85rem;letter-spacing:0.2em;color:${T.ctaLabel};">Reserve Your Slot At</span>
+        <span style="font-family:'Rajdhani',sans-serif;font-size:1.7rem;font-weight:700;letter-spacing:0.01em;color:${T.ctaUrl};">${PREORDER_URL}</span>
+      </div>
+
+      <div style="position:relative;z-index:2;flex:none;padding:22px 56px 0;display:flex;justify-content:space-between;align-items:flex-end;">
+        <div style="font-family:'Poppins',sans-serif;font-style:italic;font-size:0.85rem;font-weight:500;color:${STEEL};max-width:580px;line-height:1.6;">By placing a pre-order, you agree to the pre-order terms.<br>30% deposit is required to reserve your slot. Non-refundable.</div>
+        <div style="font-family:'Rajdhani',sans-serif;font-size:1.4rem;font-weight:700;letter-spacing:0.04em;color:${BLUE};text-align:right;">@CrateDropCollective</div>
+      </div>
+
+      <div style="flex:none;height:22px;"></div>
+      ${stripe(14, [GOLD, RED, BLUE])}
+    `;
+  }
+
+  // Shrinks the product name until it fits its slot — long names no longer push the card taller.
+  function fitProductName(root, hasImg) {
+    const h2 = root.querySelector('[data-fit="name"]');
+    if (!h2) return;
+    const block = h2.parentElement;
+    const eyebrow = block.firstElementChild;
+    const maxH = hasImg ? 150 : Math.max(90, block.clientHeight - eyebrow.offsetHeight - 10 - 24);
+    let size = hasImg ? 72 : 110;
+    h2.style.fontSize = size + 'px';
+    while (h2.offsetHeight > maxH && size > 32) {
+      size -= 2;
+      h2.style.fontSize = size + 'px';
+    }
+  }
+
+  async function renderCardInto(el, product, deadline) {
+    const img = getActiveImage();
+    const hasImg = !!img;
+    const H = cardHeightFor(hasImg);
+    const T = THEMES[cardTheme];
     const dp = Math.ceil(product.unitPrice * 0.3);
 
-    // Theme
-    document.getElementById('preorder-card').classList.toggle('theme-light', cardTheme === 'light');
+    el.style.cssText = `width:${CARD_W}px;height:${H}px;background:${T.cardBg};position:${el.id === 'preorder-card' ? 'absolute' : 'relative'};overflow:hidden;display:flex;flex-direction:column;font-family:'Poppins',sans-serif;`;
+    el.innerHTML = buildCardHTML(product, deadline, dp, img);
+    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+    fitProductName(el, hasImg);
+    return { H, bg: T.cardBg };
+  }
 
-    // Product image frame
-    const imgFrame = document.getElementById('card-image-frame');
-    if (productImageBase64) {
-      document.getElementById('card-product-image').src = productImageBase64;
-      imgFrame.style.display = 'flex';
-    } else {
-      imgFrame.style.display = 'none';
-    }
+  // ─────────────────────────────────────
+  // PREVIEW (rendered at 1080 wide, then scaled to the available width)
+  // ─────────────────────────────────────
+  let previewSize = { W: CARD_W, H: CARD_H_PLAIN };
 
-    document.getElementById('card-name-text').textContent  = product.name;
-    document.getElementById('card-unit-price').textContent = '₱' + product.unitPrice.toLocaleString();
-    document.getElementById('card-case-price').textContent = '₱' + product.casePrice.toLocaleString();
-    document.getElementById('card-case-sub').textContent   = `Price / Case (${product.unitsPerCase} units)`;
-    document.getElementById('card-dp').textContent         = '₱' + dp.toLocaleString();
-    document.getElementById('card-dp-sub').textContent     = `30% DP per unit to reserve`;
-    document.getElementById('card-eta').textContent        = product.eta;
-    document.getElementById('card-eta-tag').textContent    = 'ETA ' + product.eta;
-    document.getElementById('card-deadline').textContent   = deadline;
+  function updatePreviewScale() {
+    const wrap = document.getElementById('preview-wrap');
+    if (!wrap.classList.contains('visible')) return;
+    const scale = Math.min(1, wrap.clientWidth / CARD_W);
+    const stage = document.getElementById('preview-stage');
+    stage.style.width = Math.round(previewSize.W * scale) + 'px';
+    stage.style.height = Math.round(previewSize.H * scale) + 'px';
+    document.getElementById('preorder-card').style.transform = `scale(${scale})`;
+    document.getElementById('preview-label').textContent =
+      `Card Preview — ${previewSize.W}×${previewSize.H}px (shown at ${Math.round(scale * 100)}%)`;
+  }
 
+  let buildSeq = 0;
+  async function buildCard(opts = {}) {
+    const idx = parseInt(document.getElementById('product-select').value);
+    const product = inventory[idx];
+    if (!product) return;
+    const deadline = document.getElementById('deadline-input').value.trim() || 'TBA';
+
+    const seq = ++buildSeq;
     const wrap = document.getElementById('preview-wrap');
     wrap.classList.add('visible');
+    const res = await renderCardInto(document.getElementById('preorder-card'), product, deadline);
+    if (seq !== buildSeq) return;
+    previewSize = { W: CARD_W, H: res.H };
+    updatePreviewScale();
     document.getElementById('download-btn').disabled = false;
-    wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (opts.scroll) wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function refreshPreview() {
+    if (document.getElementById('preview-wrap').classList.contains('visible')) buildCard({ scroll: false });
   }
 
   // ─────────────────────────────────────
   // DOWNLOAD CARD (hi-res via html2canvas)
   // ─────────────────────────────────────
   async function downloadCard() {
-    const idx      = parseInt(document.getElementById('product-select').value);
-    const deadline = document.getElementById('deadline-input').value.trim() || 'TBA';
-    const product  = inventory[idx];
+    const idx = parseInt(document.getElementById('product-select').value);
+    const product = inventory[idx];
     if (!product) return;
+    const deadline = document.getElementById('deadline-input').value.trim() || 'TBA';
 
     document.getElementById('loading').classList.add('show');
-
-    const dp = Math.ceil(product.unitPrice * 0.3);
-    const bg = THEMES[cardTheme].cardBg;
-
-    const hires = document.getElementById('preorder-card-hires');
-    hires.style.background = bg;
-    hires.innerHTML = buildCardHTML(product, deadline, dp);
-
-    await new Promise(r => setTimeout(r, 600));
-
     try {
+      await imagePending;                          // make sure the sheet image has finished loading
+      const hires = document.getElementById('preorder-card-hires');
+      const { H, bg } = await renderCardInto(hires, product, deadline);
+      await new Promise(r => setTimeout(r, 400));
+
       const canvas = await html2canvas(hires, {
         scale: 2,
         backgroundColor: bg,
         useCORS: true,
         allowTaint: true,
         logging: false,
-        width: 1080,
-        windowWidth: 1080
+        width: CARD_W,
+        height: H,
+        windowWidth: CARD_W
       });
 
       const link = document.createElement('a');
@@ -904,121 +938,12 @@
       link.download = `CDC_PreOrder_${safeName}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
-    } catch(err) {
+    } catch (err) {
       alert('Download failed: ' + err.message);
       console.error(err);
     } finally {
       document.getElementById('loading').classList.remove('show');
     }
-  }
-
-  // ─────────────────────────────────────
-  // BUILD CARD HTML STRING (for hires)
-  // ─────────────────────────────────────
-  function buildCardHTML(product, deadline, dp) {
-    const T = THEMES[cardTheme];
-    const BLUE = '#2C5FAE', RED = '#E13239', GOLD = '#FFC72C', STEEL = '#6B7280';
-
-    const logoSrc = logoBase64 || '';
-    const logoTag = logoSrc
-      ? `<img src="${logoSrc}" style="height:88px;width:auto;display:block;" alt="CDC Logo">`
-      : `<div style="font-family:'Rajdhani',sans-serif;font-size:2.6rem;font-weight:700;text-transform:uppercase;letter-spacing:-0.01em;color:${T.wordmarkPlain};line-height:1;">CRATE<span style="color:${BLUE};">DROP</span> <span style="color:${GOLD};">COLLECTIVE</span></div>`;
-
-    const stripe = (h, colors = [BLUE, RED, GOLD]) => `
-      <div style="position:relative;z-index:2;display:flex;height:${h}px;width:100%;">
-        <div style="flex:1;transform:skewX(-25deg);margin:0 -3px;background:${colors[0]};"></div>
-        <div style="flex:1;transform:skewX(-25deg);margin:0 -3px;background:${colors[1]};"></div>
-        <div style="flex:1;transform:skewX(-25deg);margin:0 -3px;background:${colors[2]};"></div>
-      </div>`;
-
-    const imageBlock = productImageBase64 ? `
-      <div style="position:relative;z-index:2;margin:36px 56px 0;height:420px;background:#F5F6F8;display:flex;align-items:center;justify-content:center;padding:40px;">
-        <img src="${productImageBase64}" style="max-width:100%;max-height:100%;object-fit:contain;">
-      </div>` : '';
-
-    return `
-      <style>
-        @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Poppins:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
-        * { box-sizing:border-box; margin:0; padding:0; }
-      </style>
-
-      <!-- decorative rotated squares -->
-      <div style="position:absolute;width:220px;height:220px;right:-50px;bottom:60px;border:8px solid ${T.sqA};transform:rotate(12deg);pointer-events:none;z-index:1;"></div>
-      <div style="position:absolute;width:160px;height:160px;left:-40px;top:200px;border:8px solid ${T.sqB};transform:rotate(-12deg);pointer-events:none;z-index:1;"></div>
-
-      ${stripe(14)}
-
-      <!-- header -->
-      <div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:40px 56px 0;">
-        ${logoTag}
-      </div>
-
-      <!-- tags -->
-      <div style="position:relative;z-index:2;display:flex;gap:16px;padding:36px 56px 0;">
-        <div style="display:inline-block;transform:skewX(-12deg);background:${RED};">
-          <span style="display:inline-block;transform:skewX(12deg);font-family:'Space Mono',monospace;font-size:0.95rem;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:#fff;padding:8px 20px;">Pre-Order Open</span>
-        </div>
-        <div style="display:inline-block;transform:skewX(-12deg);background:${GOLD};">
-          <span style="display:inline-block;transform:skewX(12deg);font-family:'Space Mono',monospace;font-size:0.95rem;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:#14161C;padding:8px 20px;">ETA ${escapeHtml(product.eta)}</span>
-        </div>
-      </div>
-
-      ${imageBlock}
-
-      <!-- product name -->
-      <div style="position:relative;z-index:2;padding:40px 56px 0;">
-        <span style="display:block;font-family:'Space Mono',monospace;font-size:0.95rem;font-weight:700;letter-spacing:0.35em;text-transform:uppercase;color:${T.eyebrow};margin-bottom:12px;">Now Available for Pre-Order</span>
-        <h2 style="font-family:'Rajdhani',sans-serif;font-size:5rem;font-weight:700;line-height:0.92;color:${T.headline};text-transform:uppercase;letter-spacing:-0.01em;max-width:900px;word-break:break-word;">${escapeHtml(product.name)}</h2>
-      </div>
-
-      <!-- stats -->
-      <div style="position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:48px 56px 0;">
-        <div style="background:${T.tileBg};padding:26px 24px;border-left:4px solid ${BLUE};">
-          <div style="font-family:'Space Mono',monospace;font-size:0.85rem;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:${STEEL};margin-bottom:10px;">Price / Unit</div>
-          <div style="font-family:'Rajdhani',sans-serif;font-size:2.8rem;font-weight:700;color:${T.headline};line-height:1;">₱${product.unitPrice.toLocaleString()}</div>
-        </div>
-        <div style="background:${T.tileBg};padding:26px 24px;border-left:4px solid ${RED};">
-          <div style="font-family:'Space Mono',monospace;font-size:0.85rem;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:${STEEL};margin-bottom:10px;">Price / Case (${product.unitsPerCase} units)</div>
-          <div style="font-family:'Rajdhani',sans-serif;font-size:2.8rem;font-weight:700;color:${T.headline};line-height:1;">₱${product.casePrice.toLocaleString()}</div>
-        </div>
-      </div>
-
-      <div style="position:relative;z-index:2;margin:20px 56px 0;background:${GOLD};color:#14161C;padding:30px 32px;clip-path:polygon(0 8px, 8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);">
-        <div style="font-family:'Space Mono',monospace;font-size:0.85rem;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;opacity:0.75;margin-bottom:8px;">Down Payment (30%) — Reserve Your Slot</div>
-        <div style="font-family:'Rajdhani',sans-serif;font-size:3.4rem;font-weight:700;line-height:1;">₱${dp.toLocaleString()}</div>
-        <div style="font-family:'Poppins',sans-serif;font-size:0.9rem;font-weight:600;opacity:0.75;margin-top:8px;">30% DP per unit to reserve</div>
-      </div>
-
-      <!-- divider -->
-      <div style="margin:44px 56px 0;">${stripe(5)}</div>
-
-      <!-- meta -->
-      <div style="position:relative;z-index:2;display:flex;gap:56px;padding:40px 56px 0;">
-        <div>
-          <div style="font-family:'Space Mono',monospace;font-size:0.8rem;font-weight:700;letter-spacing:0.25em;text-transform:uppercase;color:${STEEL};margin-bottom:10px;">Pre-Order Deadline</div>
-          <div style="font-family:'Rajdhani',sans-serif;font-size:2.1rem;font-weight:700;color:${T.metaDeadline};">${escapeHtml(deadline)}</div>
-        </div>
-        <div>
-          <div style="font-family:'Space Mono',monospace;font-size:0.8rem;font-weight:700;letter-spacing:0.25em;text-transform:uppercase;color:${STEEL};margin-bottom:10px;">Estimated Arrival (ETA)</div>
-          <div style="font-family:'Rajdhani',sans-serif;font-size:2.1rem;font-weight:700;color:${T.metaEta};">${escapeHtml(product.eta)}</div>
-        </div>
-      </div>
-
-      <!-- CTA / link segment -->
-      <div style="position:relative;z-index:2;margin:40px 56px 0;background:${T.ctaBg};padding:24px 28px;border-left:4px solid ${GOLD};display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-        <span style="font-family:'Space Mono',monospace;font-size:0.85rem;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:${T.ctaLabel};">Reserve Your Slot At</span>
-        <span style="font-family:'Rajdhani',sans-serif;font-size:1.7rem;font-weight:700;letter-spacing:0.01em;color:${T.ctaUrl};">${PREORDER_URL}</span>
-      </div>
-
-      <!-- footer -->
-      <div style="position:relative;z-index:2;padding:48px 56px 0;display:flex;justify-content:space-between;align-items:flex-end;">
-        <div style="font-family:'Poppins',sans-serif;font-style:italic;font-size:0.85rem;font-weight:500;color:${STEEL};max-width:580px;line-height:1.6;">By placing a pre-order, you agree to the pre-order terms.<br>30% deposit is required to reserve your slot. Non-refundable.</div>
-        <div style="font-family:'Rajdhani',sans-serif;font-size:1.4rem;font-weight:700;letter-spacing:0.04em;color:${BLUE};text-align:right;">@CrateDropCollective</div>
-      </div>
-
-      <div style="height:48px;"></div>
-      ${stripe(14, [GOLD, RED, BLUE])}
-    `;
   }
 
   function escapeHtml(str) {
@@ -1037,25 +962,22 @@
     const row = document.createElement('div');
     row.style.marginTop = '1.25rem';
     row.innerHTML = `
-      <label style="display:block;font-family:'Space Mono',monospace;font-size:0.6rem;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:#6B7280;margin-bottom:0.5rem;">
-        Logo Image (if not auto-loaded)
-      </label>
+      <label>Logo Image (if not auto-loaded)</label>
       <input type="file" id="logo-upload" accept="image/*"
         style="font-size:0.85rem;color:#94a3b8;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);padding:0.6rem 1rem;width:100%;cursor:pointer;">
     `;
-    controls.appendChild(row);
+    controls.insertBefore(row, document.getElementById('status'));
 
-    document.getElementById('logo-upload').addEventListener('change', function() {
+    document.getElementById('logo-upload').addEventListener('change', function () {
       const file = this.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = e => {
         logoBase64 = e.target.result;
-        document.getElementById('logo-img').src = logoBase64;
-        document.getElementById('card-logo').src = logoBase64;
-        document.getElementById('logo-img').style.display = '';
-        document.getElementById('card-logo').style.display = '';
-        document.getElementById('card-wordmark-fallback').style.display = 'none';
+        const headerLogo = document.getElementById('logo-img');
+        headerLogo.src = logoBase64;
+        headerLogo.style.display = '';
+        refreshPreview();
       };
       reader.readAsDataURL(file);
     });
@@ -1064,6 +986,13 @@
   // ─────────────────────────────────────
   // BOOT
   // ─────────────────────────────────────
+  let deadlineTimer;
+  document.getElementById('deadline-input').addEventListener('input', () => {
+    clearTimeout(deadlineTimer);
+    deadlineTimer = setTimeout(refreshPreview, 250);
+  });
+  window.addEventListener('resize', updatePreviewScale);
+
   addLogoUpload();
   initProductImageUpload();
   init();
