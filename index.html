@@ -241,6 +241,16 @@
     .btn-download:hover:not(:disabled) { filter: brightness(0.95); }
     .btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
+    .adjust-box { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 0.9rem 1rem; }
+    .adjust-row { display: grid; grid-template-columns: 96px 1fr 52px; align-items: center; gap: 0.8rem; margin-bottom: 0.6rem; }
+    .adjust-row span { font-family: 'Space Mono', monospace; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--steel); }
+    .adjust-row output { font-family: 'Space Mono', monospace; font-size: 0.7rem; color: var(--gold); text-align: right; }
+    .adjust-row input[type=range] { width: 100%; accent-color: var(--gold); }
+    .adjust-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.3rem; }
+    .adjust-foot span { font-family: 'Poppins', sans-serif; font-size: 0.72rem; color: var(--steel); }
+    .adjust-foot button { background: none; border: 1px solid rgba(255,255,255,0.15); color: var(--steel); font-family: 'Space Mono', monospace; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.45rem 0.9rem; cursor: pointer; }
+    .adjust-foot button:hover { color: var(--gold); border-color: var(--gold); }
+
     /* ── LIVE PREVIEW (card is rendered at true size, then scaled to fit the page) ── */
     .preview-wrap { max-width: 900px; margin: 0 auto; display: none; padding: 0 0 1rem; }
     .preview-wrap.visible { display: block; }
@@ -343,6 +353,18 @@
       <button type="button" id="fit-cover-btn" class="theme-btn" onclick="setFit('cover')">Fill · crop to frame</button>
     </div>
   </div>
+  <div style="margin-top:1.25rem;">
+    <label>Resize &amp; Reposition Image</label>
+    <div class="adjust-box">
+      <div class="adjust-row"><span>Size</span><input type="range" id="adj-zoom" min="30" max="400" value="100"><output id="adj-zoom-out">100%</output></div>
+      <div class="adjust-row"><span>Left / Right</span><input type="range" id="adj-x" min="-600" max="600" value="0"><output id="adj-x-out">0</output></div>
+      <div class="adjust-row"><span>Up / Down</span><input type="range" id="adj-y" min="-600" max="600" value="0"><output id="adj-y-out">0</output></div>
+      <div class="adjust-foot">
+        <span>Tip: drag the image in the preview to move it, scroll over it to zoom.</span>
+        <button type="button" onclick="resetImageAdjust()">Reset</button>
+      </div>
+    </div>
+  </div>
   <div id="status" class="status-bar loading" style="display:none"></div>
 </div>
 
@@ -403,6 +425,8 @@
   let logoBase64 = null;
   let cardTheme = 'dark';
   let imageFit = 'contain';
+  let imgZoom = 1, imgPanX = 0, imgPanY = 0;   // manual size / position of the picture inside its frame
+  let previewScale = 1;
 
   // Image state for the currently selected product
   let sheetImage = null;      // { src, meta } auto-loaded from the sheet
@@ -585,6 +609,63 @@
     refreshPreview();
   }
 
+  // ─────────────────────────────────────
+  // MANUAL IMAGE SIZE / POSITION
+  // ─────────────────────────────────────
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+  function applyImageTransform(rebuildFree) {
+    const inner = document.querySelector('#preorder-card [data-img-inner]');
+    if (inner) inner.style.transform = `translate(${imgPanX}px,${imgPanY}px) scale(${imgZoom})`;
+    const set = (id, val, text) => {
+      const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = val;
+      document.getElementById(id + '-out').textContent = text;
+    };
+    set('adj-zoom', Math.round(imgZoom * 100), Math.round(imgZoom * 100) + '%');
+    set('adj-x', Math.round(imgPanX), Math.round(imgPanX));
+    set('adj-y', Math.round(imgPanY), Math.round(imgPanY));
+  }
+
+  function resetImageAdjust() {
+    imgZoom = 1; imgPanX = 0; imgPanY = 0;
+    applyImageTransform();
+  }
+
+  function initImageAdjust() {
+    document.getElementById('adj-zoom').addEventListener('input', e => { imgZoom = clamp(e.target.value / 100, 0.3, 4); applyImageTransform(); });
+    document.getElementById('adj-x').addEventListener('input', e => { imgPanX = +e.target.value; applyImageTransform(); });
+    document.getElementById('adj-y').addEventListener('input', e => { imgPanY = +e.target.value; applyImageTransform(); });
+
+    // Drag to pan, wheel to zoom — directly on the preview card
+    const card = document.getElementById('preorder-card');
+    let drag = null;
+    card.addEventListener('pointerdown', e => {
+      if (!e.target.closest('[data-img-frame]')) return;
+      drag = { x: e.clientX, y: e.clientY, px: imgPanX, py: imgPanY };
+      card.setPointerCapture(e.pointerId);
+      e.target.closest('[data-img-frame]').style.cursor = 'grabbing';
+      e.preventDefault();
+    });
+    card.addEventListener('pointermove', e => {
+      if (!drag) return;
+      imgPanX = clamp(drag.px + (e.clientX - drag.x) / previewScale, -1200, 1200);
+      imgPanY = clamp(drag.py + (e.clientY - drag.y) / previewScale, -1200, 1200);
+      applyImageTransform();
+    });
+    const end = () => {
+      drag = null;
+      const f = card.querySelector('[data-img-frame]'); if (f) f.style.cursor = 'grab';
+    };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', end);
+    card.addEventListener('wheel', e => {
+      if (!e.target.closest('[data-img-frame]')) return;
+      e.preventDefault();
+      imgZoom = clamp(imgZoom * (e.deltaY < 0 ? 1.06 : 1 / 1.06), 0.3, 4);
+      applyImageTransform();
+    }, { passive: false });
+  }
+
   function setFit(fit) {
     imageFit = fit;
     document.getElementById('fit-contain-btn').classList.toggle('active', fit === 'contain');
@@ -600,6 +681,7 @@
       reader.onload = async e => {
         const src = e.target.result;
         uploadedImage = { src, meta: await analyzeImage(src) };
+        resetImageAdjust();
         renderImageFeedback();
         refreshPreview();
       };
@@ -725,6 +807,7 @@
       return;
     }
     const product = inventory[parseInt(idx)];
+    resetImageAdjust();
     sheetImage = null; imageDismissed = false;          // never show the previous product's picture
     buildCard({ scroll: false });                       // show the card right away…
     imagePending = loadSheetImage(product);             // …the image drops in as soon as it arrives
@@ -757,8 +840,8 @@
     const mat = (img && img.meta && img.meta.mat) || DEFAULT_MAT;
     const inset = cover ? 0 : 26;
     const imageBlock = hasImg ? `
-      <div style="position:relative;flex:1;min-height:180px;margin-top:22px;background:${cover ? DEFAULT_MAT : mat};border:2px solid ${T.frameBorder};overflow:hidden;">
-        <div style="position:absolute;left:${inset}px;right:${inset}px;top:${inset}px;bottom:${inset}px;background-image:url('${img.src}');background-repeat:no-repeat;background-position:center;background-size:${cover ? 'cover' : 'contain'};"></div>
+      <div data-img-frame="1" style="position:relative;flex:1;min-height:180px;margin-top:22px;background:${cover ? DEFAULT_MAT : mat};border:2px solid ${T.frameBorder};overflow:hidden;cursor:grab;touch-action:none;">
+        <div data-img-inner="1" style="transform:translate(${imgPanX}px,${imgPanY}px) scale(${imgZoom});transform-origin:center center;position:absolute;left:${inset}px;right:${inset}px;top:${inset}px;bottom:${inset}px;background-image:url('${img.src}');background-repeat:no-repeat;background-position:center;background-size:${cover ? 'cover' : 'contain'};"></div>
       </div>` : '';
 
     const nameBlock = `
@@ -876,6 +959,7 @@
     const wrap = document.getElementById('preview-wrap');
     if (!wrap.classList.contains('visible')) return;
     const scale = Math.min(1, wrap.clientWidth / CARD_W);
+    previewScale = scale;
     const stage = document.getElementById('preview-stage');
     stage.style.width = Math.round(previewSize.W * scale) + 'px';
     stage.style.height = Math.round(previewSize.H * scale) + 'px';
@@ -995,6 +1079,7 @@
 
   addLogoUpload();
   initProductImageUpload();
+  initImageAdjust();
   init();
 </script>
 </body>
