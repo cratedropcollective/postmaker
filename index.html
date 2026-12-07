@@ -251,6 +251,34 @@
     .adjust-foot button { background: none; border: 1px solid rgba(255,255,255,0.15); color: var(--steel); font-family: 'Space Mono', monospace; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.45rem 0.9rem; cursor: pointer; }
     .adjust-foot button:hover { color: var(--gold); border-color: var(--gold); }
 
+    /* Tabs */
+    .tabs { max-width: 900px; margin: 0 auto 1.5rem; display: flex; gap: 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .tab-btn {
+      background: none; border: none; border-bottom: 3px solid transparent;
+      color: var(--steel); cursor: pointer; padding: 0.8rem 1.4rem;
+      font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1rem;
+      letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+    .tab-panel[hidden] { display: none; }
+
+    /* Caption maker */
+    textarea {
+      width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+      color: var(--paper); font-family: 'Space Mono', monospace; font-size: 0.8rem; line-height: 1.55;
+      padding: 0.85rem 1rem; outline: none; resize: vertical; transition: border-color 0.2s;
+    }
+    textarea:focus { border-color: var(--gold); }
+    #cap-output { font-family: 'Poppins', sans-serif; font-size: 0.9rem; min-height: 340px; }
+    .check-row { display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem; margin-top: 1.1rem; }
+    .check-row label { display: flex; align-items: center; gap: 0.5rem; margin: 0; cursor: pointer; }
+    .check-row input { accent-color: var(--gold); width: 16px; height: 16px; }
+    .cap-notes { margin-top: 1rem; font-family: 'Space Mono', monospace; font-size: 0.68rem; line-height: 1.7; letter-spacing: 0.04em; }
+    .cap-notes .removed { color: #10b981; }
+    .cap-notes .warn { color: var(--gold); }
+    .cap-btn-row { display: flex; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; }
+    .cap-btn-row .btn { margin: 0; }
+
     /* ── LIVE PREVIEW (card is rendered at true size, then scaled to fit the page) ── */
     .preview-wrap { max-width: 900px; margin: 0 auto; display: none; padding: 0 0 1rem; }
     .preview-wrap.visible { display: block; }
@@ -311,6 +339,13 @@
   </div>
 </header>
 
+<!-- TABS -->
+<div class="tabs">
+  <button type="button" class="tab-btn active" id="tab-btn-card" onclick="showTab('card')">Card Maker</button>
+  <button type="button" class="tab-btn" id="tab-btn-caption" onclick="showTab('caption')">Caption Maker</button>
+</div>
+
+<div class="tab-panel" id="tab-card">
 <!-- CONTROLS -->
 <div class="controls">
   <h2>Configure Card</h2>
@@ -382,6 +417,37 @@
   </div>
 </div>
 
+</div><!-- /tab-card -->
+
+<!-- CAPTION MAKER -->
+<div class="tab-panel" id="tab-caption" hidden>
+  <div class="controls">
+    <h2>Caption Maker</h2>
+    <label>Paste the pre-order text</label>
+    <textarea id="cap-input" rows="11" placeholder="Pre-Order Pokemon TCG Wonderful Waters Mini Tins&#10;₱210.00&#10;30% Downpayment: ₱210.00 now&#10;70% Balance: ₱490.00 on release date (est): 2027-01-31.&#10;Partner Price: ₱700.00&#10;MSRP Unit: ₱750.00 (Please DO NOT sell below this amount)&#10;Unit: 2 Pokemon TCG boosters | 1 Sticker | 1 Art card | 1 Code card&#10;Box: 10 Units&#10;Case: 4 Boxes&#10;Language: English"></textarea>
+    <div class="field-grid" style="margin-top:1.1rem;">
+      <div>
+        <label>Pre-Order Deadline (optional)</label>
+        <input type="text" id="cap-deadline" placeholder="Blank = uses the Card Maker deadline, if filled">
+      </div>
+    </div>
+    <div class="check-row">
+      <label><input type="checkbox" id="cap-show-price" checked> Show price per unit (MSRP)</label>
+      <label><input type="checkbox" id="cap-emoji" checked> Use emojis</label>
+    </div>
+    <div class="cap-notes" id="cap-notes"></div>
+  </div>
+
+  <div class="controls" style="border-top-color:var(--blue);">
+    <h2 style="color:var(--paper);">Customer Caption</h2>
+    <textarea id="cap-output" placeholder="Your caption appears here as you paste. You can edit it before copying."></textarea>
+    <div class="cap-btn-row">
+      <button class="btn btn-download" id="cap-copy-btn" onclick="copyCaption()">Copy Caption</button>
+      <button class="btn btn-primary" onclick="clearCaption()">Clear</button>
+    </div>
+  </div>
+</div>
+
 <!-- LOADING OVERLAY -->
 <div id="loading">
   <div class="spinner"></div>
@@ -401,12 +467,11 @@
   const LOGO_PATH = "CDCPNGLOGO.png"; // local file — will be loaded as base64
   const PREORDER_URL = "cratedrop.co/preorder";
 
-  // Card canvas. With a product image the post is portrait 4:5 (1080×1350) and the
-  // image frame stretches to fill whatever height is left. Without an image it is a
-  // 1080×1080 square and the product name grows to fill the space instead.
+  // Card canvas: always 1080×1350 (4:5 portrait, Facebook-ready). With a product image the
+  // image frame stretches to fill the height left after the text; without one, the product
+  // name grows to fill that space instead.
   const CARD_W = 1080;
-  const CARD_H_IMAGE = 1350;
-  const CARD_H_PLAIN = 1080;
+  const CARD_H = 1350;
   const DEFAULT_MAT = '#F5F6F8';
 
   // Theme tokens, kept as resolved hex (html2canvas is inconsistent with CSS var())
@@ -816,7 +881,7 @@
   // ─────────────────────────────────────
   // CARD RENDERING (one renderer for both preview and PNG export)
   // ─────────────────────────────────────
-  function cardHeightFor(hasImage) { return hasImage ? CARD_H_IMAGE : CARD_H_PLAIN; }
+  function cardHeightFor() { return CARD_H; }   // always 1080×1350 — Facebook portrait post
 
   function buildCardHTML(product, deadline, dp, img) {
     const T = THEMES[cardTheme];
@@ -847,7 +912,7 @@
     const nameBlock = `
       <div style="flex:${hasImg ? 'none' : '1'};min-height:0;display:flex;flex-direction:column;justify-content:center;padding-top:${hasImg ? 24 : 0}px;">
         <span style="display:block;font-family:'Space Mono',monospace;font-size:0.95rem;font-weight:700;letter-spacing:0.35em;text-transform:uppercase;color:${T.eyebrow};margin-bottom:10px;">Now Available for Pre-Order</span>
-        <h2 data-fit="name" style="font-family:'Rajdhani',sans-serif;font-size:${hasImg ? 72 : 110}px;font-weight:700;line-height:0.92;color:${T.headline};text-transform:uppercase;letter-spacing:-0.01em;max-width:968px;word-break:break-word;">${escapeHtml(product.name)}</h2>
+        <h2 data-fit="name" style="font-family:'Rajdhani',sans-serif;font-size:${hasImg ? 72 : 130}px;font-weight:700;line-height:0.92;color:${T.headline};text-transform:uppercase;letter-spacing:-0.01em;max-width:968px;word-break:break-word;">${escapeHtml(product.name)}</h2>
       </div>`;
 
     const label = `font-family:'Space Mono',monospace;font-weight:700;text-transform:uppercase;`;
@@ -928,7 +993,7 @@
     const block = h2.parentElement;
     const eyebrow = block.firstElementChild;
     const maxH = hasImg ? 150 : Math.max(90, block.clientHeight - eyebrow.offsetHeight - 10 - 24);
-    let size = hasImg ? 72 : 110;
+    let size = hasImg ? 72 : 130;
     h2.style.fontSize = size + 'px';
     while (h2.offsetHeight > maxH && size > 32) {
       size -= 2;
@@ -939,7 +1004,7 @@
   async function renderCardInto(el, product, deadline) {
     const img = getActiveImage();
     const hasImg = !!img;
-    const H = cardHeightFor(hasImg);
+    const H = cardHeightFor();
     const T = THEMES[cardTheme];
     const dp = Math.ceil(product.unitPrice * 0.3);
 
@@ -953,11 +1018,11 @@
   // ─────────────────────────────────────
   // PREVIEW (rendered at 1080 wide, then scaled to the available width)
   // ─────────────────────────────────────
-  let previewSize = { W: CARD_W, H: CARD_H_PLAIN };
+  let previewSize = { W: CARD_W, H: CARD_H };
 
   function updatePreviewScale() {
     const wrap = document.getElementById('preview-wrap');
-    if (!wrap.classList.contains('visible')) return;
+    if (!wrap.classList.contains('visible') || !wrap.clientWidth) return;
     const scale = Math.min(1, wrap.clientWidth / CARD_W);
     previewScale = scale;
     const stage = document.getElementById('preview-stage');
@@ -1017,10 +1082,17 @@
         windowWidth: CARD_W
       });
 
+      // Render at 2× for crisp text, then scale down to the exact 1080×1350 Facebook portrait size
+      const out = document.createElement('canvas');
+      out.width = CARD_W; out.height = CARD_H;
+      const octx = out.getContext('2d');
+      octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = 'high';
+      octx.drawImage(canvas, 0, 0, CARD_W, CARD_H);
+
       const link = document.createElement('a');
       const safeName = product.name.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 40);
       link.download = `CDC_PreOrder_${safeName}.png`;
-      link.href = canvas.toDataURL('image/png');
+      link.href = out.toDataURL('image/png');
       link.click();
     } catch (err) {
       alert('Download failed: ' + err.message);
@@ -1066,6 +1138,197 @@
       reader.readAsDataURL(file);
     });
   }
+
+  // ─────────────────────────────────────
+  // TABS
+  // ─────────────────────────────────────
+  function showTab(name) {
+    document.getElementById('tab-card').hidden = (name !== 'card');
+    document.getElementById('tab-caption').hidden = (name !== 'caption');
+    document.getElementById('tab-btn-card').classList.toggle('active', name === 'card');
+    document.getElementById('tab-btn-caption').classList.toggle('active', name === 'caption');
+    if (name === 'card') updatePreviewScale();
+  }
+
+  // ─────────────────────────────────────
+  // CAPTION MAKER — paste the pre-order text, get a customer-safe caption
+  // ─────────────────────────────────────
+  // Anything matching these is internal and never reaches the caption.
+  const INTERNAL_RE = /do\s*not\s*sell|don'?t\s*sell|below\s+this|cost|capital|profit|margin|supplier|landed|mark-?up|wholesale|reseller|internal|for\s+partners?\s+only|dealer/i;
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  function moneyToken(str) {
+    const m = (str || '').match(/(?:₱|PHP\s?|P(?=\d))\s?[\d,]+(?:\.\d+)?/i);
+    return m ? m[0].replace(/^PHP\s?|^P(?=\d)/i, '₱').replace(/^₱\s+/, '₱') : '';
+  }
+  const moneyNum = tok => parseFloat((tok || '').replace(/[^0-9.]/g, '')) || 0;
+
+  function prettyDate(raw) {
+    const m = (raw || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return `${MONTHS[parseInt(m[2]) - 1]} ${parseInt(m[3])}, ${m[1]}`;
+    return (raw || '').replace(/[.\s]+$/, '').trim();
+  }
+
+  function parsePreorderText(text) {
+    const out = { title: '', dp: '', dpPct: 30, balance: '', balPct: 70, release: '', releaseEst: false,
+                  partner: '', msrp: '', unit: [], box: '', casePack: '', language: '', extras: [], removed: [] };
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (!lines.length) return out;
+
+    let startIdx = 0;
+    if (!/^[^:]{1,40}:\s*\S/.test(lines[0]) || /^pre-?\s*order/i.test(lines[0])) {
+      out.title = lines[0].replace(/^pre-?\s*order\s*[:\-–—]?\s*/i, '').trim();
+      startIdx = 1;
+    }
+
+    let standalonePrice = '';
+    for (let i = startIdx; i < lines.length; i++) {
+      let line = lines[i];
+
+      // pieces in brackets that are internal instructions get stripped out
+      line = line.replace(/\(([^)]*)\)/g, (m, inner) => {
+        if (INTERNAL_RE.test(inner)) { out.removed.push(inner.trim()); return ''; }
+        return m;
+      }).replace(/\s{2,}/g, ' ').trim();
+
+      if (/^[₱P]?\s?[\d,]+(\.\d+)?$/.test(line.replace(/^PHP\s?/i, ''))) { standalonePrice = moneyToken(line) || line; continue; }
+
+      if (/down\s*-?\s*payment/i.test(line)) {
+        out.dp = moneyToken(line.replace(/^\d+%/, '')) ; const p = line.match(/(\d+)\s*%/); if (p) out.dpPct = +p[1]; continue;
+      }
+      if (/balance/i.test(line)) {
+        const p = line.match(/(\d+)\s*%/); if (p) out.balPct = +p[1];
+        const afterPct = line.replace(/^\d+\s*%/, '');
+        out.balance = moneyToken(afterPct);
+        out.releaseEst = /\best\b/i.test(line);
+        const iso = line.match(/\d{4}-\d{2}-\d{2}/);
+        if (iso) out.release = iso[0];
+        else { const t = line.match(/release[^:]*(?:\([^)]*\))?\s*:\s*(.+)$/i); if (t) out.release = t[1]; }
+        continue;
+      }
+
+      const kv = line.match(/^([^:]+):\s*(.*)$/);
+      if (!kv) { if (INTERNAL_RE.test(line)) out.removed.push(line); continue; }
+      const label = kv[1].trim(), value = kv[2].trim();
+      const key = label.toLowerCase();
+
+      if (/^partner\s*price/.test(key)) { out.partner = moneyToken(value) || value; continue; }
+      if (/^(msrp|srp)/.test(key)) { out.msrp = moneyToken(value) || value; continue; }
+      if (INTERNAL_RE.test(label) || INTERNAL_RE.test(value)) { out.removed.push(line); continue; }
+      if (/^unit$|^contents?$|^inclusions?$|^per unit$/.test(key)) { out.unit = value.split('|').map(v => v.trim()).filter(Boolean); continue; }
+      if (/^box$/.test(key)) { out.box = value; continue; }
+      if (/^case$/.test(key)) { out.casePack = value; continue; }
+      if (/^language$/.test(key)) { out.language = value; continue; }
+      if (value) out.extras.push([label, value]);
+    }
+    if (!out.dp && standalonePrice) out.dp = standalonePrice;
+    return out;
+  }
+
+  const fmtPeso = n => '₱' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // Customer pricing is based on MSRP: price = MSRP, downpayment = % of MSRP (rounded up to the peso,
+  // same rule as the card), balance = MSRP − downpayment. Partner Price is never used.
+  function captionMoney(d) {
+    const msrp = moneyNum(d.msrp);
+    const dpPct = d.dpPct || 30;
+    if (!msrp) return null;
+    const dp = Math.ceil(Math.round(msrp * 100) * dpPct / 100 / 100 - 1e-9);
+    return { price: fmtPeso(msrp), dp: fmtPeso(dp), balance: fmtPeso(msrp - dp), dpPct, balPct: 100 - dpPct, msrpNum: msrp, dpNum: dp };
+  }
+
+  function buildCaption(d, opts) {
+    const em = (e) => opts.emoji ? e + ' ' : '';
+    const L = [];
+    if (!d.title) return '';
+
+    L.push(`${em('📦')}PRE-ORDER OPEN: ${d.title}`);
+    L.push('');
+
+    const calc = captionMoney(d);
+    if (calc) {
+      d = { ...d, dp: calc.dp, dpPct: calc.dpPct, balance: calc.balance, balPct: calc.balPct };
+      if (opts.showPrice) L.push(`${em('💰')}Price / Unit: ${calc.price}`);
+    }
+    if (d.dp)      L.push(`${em('✅')}Reserve with ${d.dpPct}% downpayment: ${d.dp} now`);
+    if (d.balance) {
+      const when = d.release ? ` — due on release (${d.releaseEst ? 'est. ' : ''}${prettyDate(d.release)})` : '';
+      L.push(`${em('🗓️')}${d.balPct}% balance: ${d.balance}${when}`);
+    } else if (d.release) {
+      L.push(`${em('🗓️')}Estimated release: ${prettyDate(d.release)}`);
+    }
+
+    if (d.unit.length) {
+      L.push('');
+      L.push(`${em('🎁')}What's inside each unit:`);
+      d.unit.forEach(u => L.push(`• ${u}`));
+    }
+
+    const specs = [];
+    if (d.box)       specs.push(`${em('📦')}Box: ${d.box}`);
+    if (d.casePack)  specs.push(`${em('🗃️')}Case: ${d.casePack}`);
+    if (d.language)  specs.push(`${em('🌐')}Language: ${d.language}`);
+    d.extras.forEach(([k, v]) => specs.push(`${em('▪️')}${k}: ${v}`));
+    if (specs.length) { L.push(''); L.push(...specs); }
+
+    L.push('');
+    if (opts.deadline) L.push(`${em('⏳')}Pre-order deadline: ${opts.deadline}`);
+    L.push(`${em('🛒')}Reserve your slot at: ${PREORDER_URL}`);
+    L.push('');
+    L.push(`By placing a pre-order, you agree to the pre-order terms. ${d.dpPct}% deposit is required to reserve your slot. Non-refundable.`);
+    L.push('');
+    L.push('@CrateDropCollective');
+    return L.join('\n');
+  }
+
+  let captionEdited = false;
+  function refreshCaption() {
+    const text = document.getElementById('cap-input').value;
+    const notes = document.getElementById('cap-notes');
+    const outEl = document.getElementById('cap-output');
+    if (!text.trim()) { outEl.value = ''; notes.innerHTML = ''; return; }
+
+    const d = parsePreorderText(text);
+    const deadline = document.getElementById('cap-deadline').value.trim() || document.getElementById('deadline-input').value.trim();
+    outEl.value = buildCaption(d, {
+      showPrice: document.getElementById('cap-show-price').checked,
+      emoji: document.getElementById('cap-emoji').checked,
+      deadline
+    });
+
+    const hidden = [];
+    if (d.partner) hidden.push('Partner Price');
+    d.removed.forEach(r => hidden.push(`"${r}"`));
+    const msgs = [];
+    if (hidden.length) msgs.push(`<div class="removed">✓ Left out of the caption: ${hidden.map(escapeHtml).join(', ')}</div>`);
+    if (!d.title) msgs.push('<div class="warn">⚠ Could not find the product name (first line).</div>');
+    const calc = captionMoney(d);
+    if (calc) {
+      msgs.push(`<div class="removed">✓ Priced from MSRP ${escapeHtml(calc.price)}: ${calc.dpPct}% downpayment = ${escapeHtml(calc.dp)}, balance = ${escapeHtml(calc.balance)}</div>`);
+    } else {
+      msgs.push('<div class="warn">⚠ No MSRP line found — price is left out, and the downpayment/balance are the figures from your pasted text.</div>');
+      if (!d.dp) msgs.push('<div class="warn">⚠ No downpayment line found.</div>');
+    }
+    notes.innerHTML = msgs.join('');
+  }
+
+  async function copyCaption() {
+    const el = document.getElementById('cap-output');
+    const btn = document.getElementById('cap-copy-btn');
+    if (!el.value) return;
+    try { await navigator.clipboard.writeText(el.value); }
+    catch (e) { el.select(); document.execCommand('copy'); }
+    const old = btn.textContent; btn.textContent = '✓ Copied';
+    setTimeout(() => { btn.textContent = old; }, 1500);
+  }
+
+  function clearCaption() {
+    document.getElementById('cap-input').value = '';
+    refreshCaption();
+  }
+
+  ['cap-input', 'cap-deadline'].forEach(id => document.getElementById(id).addEventListener('input', refreshCaption));
+  ['cap-show-price', 'cap-emoji'].forEach(id => document.getElementById(id).addEventListener('change', refreshCaption));
 
   // ─────────────────────────────────────
   // BOOT
