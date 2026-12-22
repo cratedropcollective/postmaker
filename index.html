@@ -279,6 +279,18 @@
     .cap-btn-row { display: flex; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; }
     .cap-btn-row .btn { margin: 0; }
 
+    /* Multi-product entries */
+    .entry-card { max-width: 900px; margin: 0 auto 1rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-left: 4px solid var(--gold); padding: 1.1rem 1.4rem; }
+    .entry-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.7rem; }
+    .entry-head .entry-num { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1.05rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+    .entry-head button { background: none; border: 1px solid rgba(255,255,255,0.15); color: var(--steel); font-family: 'Space Mono', monospace; font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.4rem 0.8rem; cursor: pointer; }
+    .entry-head button:hover { color: var(--red); border-color: var(--red); }
+    .entry-card details { margin-top: 0.8rem; }
+    .entry-card summary { cursor: pointer; font-family: 'Space Mono', monospace; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--steel); padding: 0.3rem 0; }
+    .entry-card summary:hover { color: var(--gold); }
+    .entry-card details[open] summary { color: var(--gold); margin-bottom: 0.6rem; }
+    .entry-card .theme-btn { padding: 0.5rem 0.9rem; font-size: 0.62rem; }
+
     /* ── LIVE PREVIEW (card is rendered at true size, then scaled to fit the page) ── */
     .preview-wrap { max-width: 900px; margin: 0 auto; display: none; padding: 0 0 1rem; }
     .preview-wrap.visible { display: block; }
@@ -342,6 +354,7 @@
 <!-- TABS -->
 <div class="tabs">
   <button type="button" class="tab-btn active" id="tab-btn-card" onclick="showTab('card')">Card Maker</button>
+  <button type="button" class="tab-btn" id="tab-btn-multi" onclick="showTab('multi')">Multi-Product Post</button>
   <button type="button" class="tab-btn" id="tab-btn-caption" onclick="showTab('caption')">Caption Maker</button>
 </div>
 
@@ -444,6 +457,45 @@
     <div class="cap-btn-row">
       <button class="btn btn-download" id="cap-copy-btn" onclick="copyCaption()">Copy Caption</button>
       <button class="btn btn-primary" onclick="clearCaption()">Clear</button>
+    </div>
+  </div>
+</div>
+
+<!-- MULTI-PRODUCT POST -->
+<div class="tab-panel" id="tab-multi" hidden>
+  <div class="controls">
+    <h2>Multi-Product Post</h2>
+    <div class="field-grid">
+      <div>
+        <label>Post Headline</label>
+        <input type="text" id="multi-headline" placeholder="Pre-Orders Now Open" value="">
+      </div>
+      <div>
+        <label>Pre-Order Deadline</label>
+        <input type="text" id="multi-deadline" placeholder="Blank = uses the Card Maker deadline, if filled">
+      </div>
+    </div>
+    <div style="margin-top:1.25rem;">
+      <label>Post Theme</label>
+      <div class="theme-toggle">
+        <button type="button" id="mt-dark-btn" class="theme-btn active" onclick="setTheme('dark')">Dark</button>
+        <button type="button" id="mt-light-btn" class="theme-btn" onclick="setTheme('light')">Light</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="multi-entries"></div>
+
+  <div class="action-row" style="margin-top:0;">
+    <button class="btn btn-primary" id="multi-add-btn" onclick="multiAddEntry()">+ Add Product</button>
+    <button class="btn btn-primary" id="multi-preview-btn" onclick="buildMultiCard({ scroll: true })">Jump to Preview</button>
+    <button class="btn btn-download" id="multi-download-btn" disabled onclick="downloadMulti()">Download PNG</button>
+  </div>
+
+  <div class="preview-wrap" id="multi-wrap">
+    <p class="preview-label" id="multi-label">Post Preview</p>
+    <div class="preview-stage" id="multi-stage">
+      <div id="multi-card" style="position:absolute;left:0;top:0;transform-origin:top left;"></div>
     </div>
   </div>
 </div>
@@ -780,7 +832,10 @@
     cardTheme = theme;
     document.getElementById('theme-dark-btn').classList.toggle('active', theme === 'dark');
     document.getElementById('theme-light-btn').classList.toggle('active', theme === 'light');
+    document.getElementById('mt-dark-btn').classList.toggle('active', theme === 'dark');
+    document.getElementById('mt-light-btn').classList.toggle('active', theme === 'light');
     refreshPreview();
+    if (multiEntries.some(e => e.pi !== '')) buildMultiCard();
   }
 
   // ─────────────────────────────────────
@@ -856,6 +911,7 @@
     });
     sel.disabled = false;
     sel.addEventListener('change', onProductChange);
+    multiRenderEditors();
   }
 
   function onProductChange() {
@@ -1143,11 +1199,12 @@
   // TABS
   // ─────────────────────────────────────
   function showTab(name) {
-    document.getElementById('tab-card').hidden = (name !== 'card');
-    document.getElementById('tab-caption').hidden = (name !== 'caption');
-    document.getElementById('tab-btn-card').classList.toggle('active', name === 'card');
-    document.getElementById('tab-btn-caption').classList.toggle('active', name === 'caption');
+    ['card', 'multi', 'caption'].forEach(t => {
+      document.getElementById('tab-' + t).hidden = (t !== name);
+      document.getElementById('tab-btn-' + t).classList.toggle('active', t === name);
+    });
     if (name === 'card') updatePreviewScale();
+    if (name === 'multi') updateMultiScale();
   }
 
   // ─────────────────────────────────────
@@ -1331,6 +1388,395 @@
   ['cap-show-price', 'cap-emoji'].forEach(id => document.getElementById(id).addEventListener('change', refreshCaption));
 
   // ─────────────────────────────────────
+  // MULTI-PRODUCT POST (several products on one 1080×1350 post, each image edited on its own)
+  // ─────────────────────────────────────
+  const MULTI_MAX = 6;
+  let mUid = 0;
+  let multiEntries = [];
+  let mScale = 1;
+  const newEntry = () => ({ id: ++mUid, pi: '', sheetImage: null, uploaded: null, dismissed: false,
+                            status: 'idle', token: 0, fit: 'contain', zoom: 1, panX: 0, panY: 0, pending: Promise.resolve() });
+  const mEntry = id => multiEntries.find(e => e.id === id);
+
+  function mActiveImage(e) {
+    if (e.uploaded) return { ...e.uploaded, source: 'upload' };
+    if (e.sheetImage && !e.dismissed) return { ...e.sheetImage, source: 'sheet' };
+    return null;
+  }
+
+  // ----- editors -----
+  function entryEditorHTML(e, n) {
+    const id = e.id;
+    const opts = inventory.length
+      ? '<option value="">— Select a product —</option>' + inventory.map((p, k) =>
+          `<option value="${k}"${String(e.pi) === String(k) ? ' selected' : ''}>${escapeHtml(p.name)}</option>`).join('')
+      : '<option value="">— Loading inventory… —</option>';
+    return `
+    <div class="entry-card" id="m-entry-${id}">
+      <div class="entry-head">
+        <span class="entry-num">Product ${n}</span>
+        <button type="button" onclick="multiRemoveEntry(${id})">✕ Remove</button>
+      </div>
+      <select onchange="multiProductChange(${id}, this.value)">${opts}</select>
+      <div class="image-feedback">
+        <div class="thumb empty" id="m${id}-thumb"></div>
+        <span class="image-note" id="m${id}-note"></span>
+        <button type="button" id="m${id}-btn" hidden onclick="multiToggleImage(${id})">Remove</button>
+      </div>
+      <details>
+        <summary>Adjust image (size, position, upload)</summary>
+        <label>Override with your own image</label>
+        <input type="file" accept="image/*" onchange="multiUpload(${id}, this)"
+          style="font-size:0.8rem;color:#94a3b8;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);padding:0.5rem 0.8rem;width:100%;cursor:pointer;margin-bottom:0.8rem;">
+        <div class="theme-toggle" style="margin-bottom:0.8rem;">
+          <button type="button" id="m${id}-fit-contain" class="theme-btn ${e.fit === 'contain' ? 'active' : ''}" onclick="multiFit(${id}, 'contain')">Fit · whole item</button>
+          <button type="button" id="m${id}-fit-cover" class="theme-btn ${e.fit === 'cover' ? 'active' : ''}" onclick="multiFit(${id}, 'cover')">Fill · crop</button>
+        </div>
+        <div class="adjust-box">
+          <div class="adjust-row"><span>Size</span><input type="range" id="m${id}-zoom" min="30" max="400" value="${Math.round(e.zoom * 100)}" oninput="multiAdjust(${id}, 'zoom', this.value)"><output id="m${id}-zoom-out">${Math.round(e.zoom * 100)}%</output></div>
+          <div class="adjust-row"><span>Left / Right</span><input type="range" id="m${id}-x" min="-500" max="500" value="${Math.round(e.panX)}" oninput="multiAdjust(${id}, 'x', this.value)"><output id="m${id}-x-out">${Math.round(e.panX)}</output></div>
+          <div class="adjust-row"><span>Up / Down</span><input type="range" id="m${id}-y" min="-500" max="500" value="${Math.round(e.panY)}" oninput="multiAdjust(${id}, 'y', this.value)"><output id="m${id}-y-out">${Math.round(e.panY)}</output></div>
+          <div class="adjust-foot"><span>Tip: you can also drag / scroll the image right on the preview.</span><button type="button" onclick="multiResetAdjust(${id})">Reset</button></div>
+        </div>
+      </details>
+    </div>`;
+  }
+
+  function multiRenderEditors() {
+    document.getElementById('multi-entries').innerHTML = multiEntries.map((e, i) => entryEditorHTML(e, i + 1)).join('');
+    multiEntries.forEach(renderEntryStatus);
+    document.getElementById('multi-add-btn').disabled = multiEntries.length >= MULTI_MAX;
+  }
+
+  function renderEntryStatus(e) {
+    const thumb = document.getElementById(`m${e.id}-thumb`);
+    if (!thumb) return;
+    const note = document.getElementById(`m${e.id}-note`), btn = document.getElementById(`m${e.id}-btn`);
+    const active = mActiveImage(e);
+    thumb.classList.toggle('empty', !active);
+    thumb.style.backgroundImage = active ? `url(${active.src})` : '';
+    note.className = 'image-note'; btn.hidden = true;
+    if (active) {
+      note.classList.add('ok');
+      note.textContent = active.source === 'upload' ? 'Using your uploaded image' : 'Auto-loaded from the inventory sheet';
+      btn.textContent = 'Remove'; btn.className = 'danger'; btn.hidden = false;
+    } else if (e.status === 'loading') {
+      note.textContent = '⟳ Loading image from sheet…';
+    } else if (e.sheetImage && e.dismissed) {
+      note.textContent = 'Sheet image hidden'; btn.textContent = 'Use sheet image'; btn.className = ''; btn.hidden = false;
+    } else if (e.status === 'missing') {
+      note.classList.add('warn'); note.textContent = 'No image in the sheet for this item — open "Adjust image" to upload one';
+    } else if (e.status === 'failed') {
+      note.classList.add('warn'); note.textContent = 'Sheet image could not be loaded — open "Adjust image" to upload one';
+    } else {
+      note.textContent = 'Pick a product — its image loads automatically.';
+    }
+  }
+
+  function applyEntryAdjust(e) {
+    const inner = document.querySelector(`#multi-card [data-m-inner="${e.id}"]`);
+    if (inner) inner.style.transform = `translate(${e.panX}px,${e.panY}px) scale(${e.zoom})`;
+    const set = (k, val, text) => {
+      const el = document.getElementById(`m${e.id}-${k}`);
+      if (el && document.activeElement !== el) el.value = val;
+      const out = document.getElementById(`m${e.id}-${k}-out`); if (out) out.textContent = text;
+    };
+    set('zoom', Math.round(e.zoom * 100), Math.round(e.zoom * 100) + '%');
+    set('x', Math.round(e.panX), Math.round(e.panX));
+    set('y', Math.round(e.panY), Math.round(e.panY));
+  }
+
+  function multiAdjust(id, key, val) {
+    const e = mEntry(id); if (!e) return;
+    if (key === 'zoom') e.zoom = clamp(val / 100, 0.3, 4);
+    if (key === 'x') e.panX = +val;
+    if (key === 'y') e.panY = +val;
+    applyEntryAdjust(e);
+  }
+  function multiResetAdjust(id) {
+    const e = mEntry(id); if (!e) return;
+    e.zoom = 1; e.panX = 0; e.panY = 0; applyEntryAdjust(e);
+  }
+  function multiFit(id, fit) {
+    const e = mEntry(id); if (!e) return;
+    e.fit = fit;
+    document.getElementById(`m${id}-fit-contain`).classList.toggle('active', fit === 'contain');
+    document.getElementById(`m${id}-fit-cover`).classList.toggle('active', fit === 'cover');
+    multiRefresh();
+  }
+  function multiToggleImage(id) {
+    const e = mEntry(id); if (!e) return;
+    if (e.uploaded) e.uploaded = null; else e.dismissed = !e.dismissed;
+    renderEntryStatus(e); multiRefresh();
+  }
+  function multiUpload(id, input) {
+    const e = mEntry(id), file = input.files[0];
+    if (!e || !file) return;
+    const reader = new FileReader();
+    reader.onload = async ev => {
+      const src = ev.target.result;
+      e.uploaded = { src, meta: await analyzeImage(src) };
+      e.zoom = 1; e.panX = 0; e.panY = 0;
+      renderEntryStatus(e); applyEntryAdjust(e); multiRefresh();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function multiAddEntry() {
+    if (multiEntries.length >= MULTI_MAX) return;
+    multiEntries.push(newEntry());
+    multiRenderEditors();
+  }
+  function multiRemoveEntry(id) {
+    multiEntries = multiEntries.filter(e => e.id !== id);
+    if (!multiEntries.length) multiEntries.push(newEntry());
+    multiRenderEditors(); multiRefresh();
+  }
+
+  async function loadEntryImage(e, product) {
+    const token = ++e.token;
+    e.sheetImage = null; e.dismissed = false;
+    if (!product.imageUrl) { e.status = 'missing'; renderEntryStatus(e); multiRefresh(); return; }
+    e.status = 'loading'; renderEntryStatus(e);
+    const data = await fetchImageDataURL(product.imageUrl);
+    if (token !== e.token) return;
+    if (!data) { e.status = 'failed'; renderEntryStatus(e); multiRefresh(); return; }
+    const meta = await analyzeImage(data);
+    if (token !== e.token) return;
+    e.sheetImage = { src: data, meta }; e.status = 'ok';
+    renderEntryStatus(e); multiRefresh();
+  }
+
+  function multiProductChange(id, val) {
+    const e = mEntry(id); if (!e) return;
+    e.pi = val;
+    e.uploaded = null; e.sheetImage = null; e.dismissed = false;
+    e.zoom = 1; e.panX = 0; e.panY = 0; e.token++;
+    if (val === '') { e.status = 'idle'; renderEntryStatus(e); applyEntryAdjust(e); multiRefresh(); return; }
+    applyEntryAdjust(e);
+    multiRefresh();
+    e.pending = loadEntryImage(e, inventory[+val]);
+  }
+
+  // ----- layout -----
+  function multiLayout(n) {
+    const L = {
+      1: { cols: 1, rows: 1, kind: 'v', cfg: { name: 60, nameH: 140, price: 60, dp: 28, eta: 18, pad: 28 } },
+      2: { cols: 2, rows: 1, kind: 'v', cfg: { name: 40, nameH: 100, price: 46, dp: 22, eta: 15, pad: 22 } },
+      3: { cols: 1, rows: 3, kind: 'h', frame: 36, cfg: { name: 40, nameH: 100, price: 46, dp: 22, eta: 14, pad: 24 } },
+      4: { cols: 2, rows: 2, kind: 'v', cfg: { name: 28, nameH: 64, price: 34, dp: 17, eta: 12, pad: 16 } },
+      5: { cols: 2, rows: 3, kind: 'h', frame: 40, cfg: { name: 24, nameH: 58, price: 30, dp: 15, eta: 11, pad: 14 } },
+      6: { cols: 2, rows: 3, kind: 'h', frame: 40, cfg: { name: 24, nameH: 58, price: 30, dp: 15, eta: 11, pad: 14 } }
+    };
+    return L[Math.min(Math.max(n, 1), 6)];
+  }
+
+  function mFrameHTML(e, img, T, sizing, inset) {
+    if (!img) {
+      return `<div style="${sizing}background:${T.tileBg};border:2px dashed ${T.frameBorder};display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:13px;letter-spacing:0.2em;color:#6B7280;text-transform:uppercase;">No image</div>`;
+    }
+    const cover = e.fit === 'cover';
+    const mat = (img.meta && img.meta.mat) || DEFAULT_MAT;
+    const ins = cover ? 0 : inset;
+    return `<div data-m-frame="${e.id}" style="${sizing}position:relative;background:${cover ? DEFAULT_MAT : mat};border:2px solid ${T.frameBorder};overflow:hidden;cursor:grab;touch-action:none;">
+      <div data-m-inner="${e.id}" style="position:absolute;left:${ins}px;right:${ins}px;top:${ins}px;bottom:${ins}px;transform:translate(${e.panX}px,${e.panY}px) scale(${e.zoom});transform-origin:center center;background-image:url('${img.src}');background-repeat:no-repeat;background-position:center;background-size:${cover ? 'cover' : 'contain'};"></div>
+    </div>`;
+  }
+
+  function mCellHTML(e, product, idx, lay, T, span2) {
+    const BLUE = '#2C5FAE', RED = '#E13239', GOLD = '#FFC72C';
+    const accent = [BLUE, RED, GOLD][idx % 3];
+    const img = mActiveImage(e);
+    const c = span2 ? { name: 38, nameH: 90, price: 44, dp: 20, eta: 13, pad: 20 } : lay.cfg;
+    const dp = Math.ceil(product.unitPrice * 0.3);
+    const label = `font-family:'Space Mono',monospace;font-weight:700;text-transform:uppercase;`;
+
+    const text = `
+      <div style="${lay.kind === 'h' ? 'flex:1;min-width:0;justify-content:center;' : 'flex:none;'}display:flex;flex-direction:column;gap:${Math.round(c.pad / 2.2)}px;padding:${c.pad}px;">
+        <div style="${label}font-size:${c.eta}px;letter-spacing:0.18em;color:${T.eyebrow};">ETA ${escapeHtml(product.eta)}</div>
+        <h3 data-mfit="1" data-start="${c.name}" data-maxh="${c.nameH}" style="${lay.kind === 'v' ? 'min-height:' + c.nameH + 'px;' : ''}font-family:'Rajdhani',sans-serif;font-size:${c.name}px;font-weight:700;line-height:0.95;color:${T.headline};text-transform:uppercase;word-break:break-word;">${escapeHtml(product.name)}</h3>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:${Math.round(c.pad / 1.6)}px;">
+          <div style="font-family:'Rajdhani',sans-serif;font-size:${c.price}px;font-weight:700;line-height:1;color:${T.headline};">₱${product.unitPrice.toLocaleString()}<span style="font-family:'Space Mono',monospace;font-size:${Math.max(10, Math.round(c.eta))}px;font-weight:700;letter-spacing:0.1em;color:#6B7280;margin-left:6px;">/ UNIT</span></div>
+          <div style="${label}background:${GOLD};color:#14161C;font-size:${c.dp}px;letter-spacing:0.06em;padding:${Math.round(c.dp / 3)}px ${Math.round(c.dp / 1.6)}px;">DP ₱${dp.toLocaleString()}</div>
+        </div>
+      </div>`;
+
+    if (lay.kind === 'v') {
+      const frame = mFrameHTML(e, img, T, 'flex:1;min-height:0;', 18);
+      return `<div style="display:flex;flex-direction:column;min-height:0;min-width:0;background:${T.tileBg};border-top:4px solid ${accent};overflow:hidden;">${frame}${text}</div>`;
+    }
+    const fw = span2 ? 30 : lay.frame;
+    const frame = mFrameHTML(e, img, T, `flex:0 0 ${fw}%;`, 14);
+    return `<div style="${span2 ? 'grid-column:span 2;' : ''}display:flex;flex-direction:row;min-height:0;min-width:0;background:${T.tileBg};border-left:5px solid ${accent};overflow:hidden;">${frame}${text}</div>`;
+  }
+
+  function buildMultiHTML(entries) {
+    const T = THEMES[cardTheme];
+    const BLUE = '#2C5FAE', RED = '#E13239', GOLD = '#FFC72C', STEEL = '#6B7280';
+    const n = entries.length, lay = multiLayout(n);
+    const headline = document.getElementById('multi-headline').value.trim() || 'Pre-Orders Now Open';
+    const deadline = document.getElementById('multi-deadline').value.trim() || document.getElementById('deadline-input').value.trim() || 'TBA';
+    const label = `font-family:'Space Mono',monospace;font-weight:700;text-transform:uppercase;`;
+
+    const logoTag = logoBase64
+      ? `<img src="${logoBase64}" style="height:64px;width:auto;display:block;" alt="CDC Logo">`
+      : `<div style="font-family:'Rajdhani',sans-serif;font-size:2rem;font-weight:700;text-transform:uppercase;color:${T.wordmarkPlain};line-height:1;">CRATE<span style="color:${BLUE};">DROP</span> <span style="color:${GOLD};">COLLECTIVE</span></div>`;
+    const stripe = (h, colors = [BLUE, RED, GOLD]) => `
+      <div style="position:relative;z-index:2;display:flex;flex:none;height:${h}px;width:100%;">
+        <div style="flex:1;transform:skewX(-25deg);margin:0 -3px;background:${colors[0]};"></div>
+        <div style="flex:1;transform:skewX(-25deg);margin:0 -3px;background:${colors[1]};"></div>
+        <div style="flex:1;transform:skewX(-25deg);margin:0 -3px;background:${colors[2]};"></div>
+      </div>`;
+
+    const cells = entries.map((e, i) => mCellHTML(e, inventory[+e.pi], i, lay, T, n === 5 && i === 4)).join('');
+
+    return `
+      <div style="position:absolute;width:220px;height:220px;right:-60px;bottom:120px;border:8px solid ${T.sqA};transform:rotate(12deg);pointer-events:none;z-index:1;"></div>
+      ${stripe(14)}
+      <div style="position:relative;z-index:2;flex:none;display:flex;justify-content:space-between;align-items:center;padding:26px 56px 0;">
+        ${logoTag}
+        <div style="display:inline-block;transform:skewX(-12deg);background:${RED};"><span style="display:inline-block;transform:skewX(12deg);${label}font-size:15px;letter-spacing:0.15em;color:#fff;padding:8px 20px;">Pre-Order Open</span></div>
+      </div>
+      <div style="position:relative;z-index:2;flex:none;padding:20px 56px 0;">
+        <div style="${label}font-size:14px;letter-spacing:0.35em;color:${T.eyebrow};margin-bottom:6px;">${n} item${n > 1 ? 's' : ''} available</div>
+        <h2 data-mfit-head="1" style="font-family:'Rajdhani',sans-serif;font-size:68px;font-weight:700;line-height:0.95;color:${T.headline};text-transform:uppercase;white-space:nowrap;">${escapeHtml(headline)}</h2>
+      </div>
+      <div style="position:relative;z-index:2;flex:1;min-height:0;display:grid;grid-template-columns:repeat(${lay.cols},minmax(0,1fr));grid-template-rows:repeat(${lay.rows},minmax(0,1fr));gap:16px;padding:20px 56px 0;">${cells}</div>
+      <div style="position:relative;z-index:2;flex:none;margin:16px 56px 0;background:${GOLD};color:#14161C;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;">
+        <span style="${label}font-size:15px;letter-spacing:0.16em;">Reserve your slot with a 30% downpayment</span>
+      </div>
+      <div style="position:relative;z-index:2;flex:none;display:flex;gap:16px;padding:16px 56px 0;">
+        <div style="flex:1;background:${T.tileBg};padding:14px 22px;border-left:4px solid ${RED};">
+          <div style="${label}font-size:12px;letter-spacing:0.22em;color:${STEEL};margin-bottom:4px;">Pre-Order Deadline</div>
+          <div style="font-family:'Rajdhani',sans-serif;font-size:30px;font-weight:700;color:${T.metaDeadline};">${escapeHtml(deadline)}</div>
+        </div>
+        <div style="flex:1.2;background:${T.ctaBg};padding:14px 22px;border-left:4px solid ${GOLD};">
+          <div style="${label}font-size:12px;letter-spacing:0.22em;color:${T.ctaLabel};margin-bottom:4px;">Reserve your slot at</div>
+          <div style="font-family:'Rajdhani',sans-serif;font-size:30px;font-weight:700;color:${T.ctaUrl};">${PREORDER_URL}</div>
+        </div>
+      </div>
+      <div style="position:relative;z-index:2;flex:none;padding:16px 56px 0;display:flex;justify-content:space-between;align-items:flex-end;">
+        <div style="font-family:'Poppins',sans-serif;font-style:italic;font-size:13px;font-weight:500;color:${STEEL};max-width:620px;line-height:1.55;">By placing a pre-order, you agree to the pre-order terms. 30% deposit is required to reserve your slot. Non-refundable.</div>
+        <div style="font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;letter-spacing:0.04em;color:${BLUE};">@CrateDropCollective</div>
+      </div>
+      <div style="flex:none;height:16px;"></div>
+      ${stripe(14, [GOLD, RED, BLUE])}`;
+  }
+
+  function fitMultiText(root) {
+    root.querySelectorAll('[data-mfit]').forEach(h => {
+      let size = +h.dataset.start; const maxH = +h.dataset.maxh;
+      h.style.fontSize = size + 'px';
+      while (h.offsetHeight > maxH && size > 12) { size -= 1; h.style.fontSize = size + 'px'; }
+    });
+    const head = root.querySelector('[data-mfit-head]');
+    if (head) {                                   // keep the headline on one line
+      let size = 68; head.style.fontSize = size + 'px';
+      while (head.scrollWidth > 968 && size > 30) { size -= 2; head.style.fontSize = size + 'px'; }
+    }
+  }
+
+  async function renderMultiInto(el, entries) {
+    const T = THEMES[cardTheme];
+    el.style.cssText = `width:${CARD_W}px;height:${CARD_H}px;background:${T.cardBg};position:${el.id === 'multi-card' ? 'absolute' : 'relative'};${el.id === 'multi-card' ? 'left:0;top:0;transform-origin:top left;' : ''}overflow:hidden;display:flex;flex-direction:column;font-family:'Poppins',sans-serif;`;
+    el.innerHTML = buildMultiHTML(entries);
+    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (err) {} }
+    fitMultiText(el);
+    return T.cardBg;
+  }
+
+  // ----- preview -----
+  function updateMultiScale() {
+    const wrap = document.getElementById('multi-wrap');
+    if (!wrap.classList.contains('visible') || !wrap.clientWidth) return;
+    mScale = Math.min(1, wrap.clientWidth / CARD_W);
+    const stage = document.getElementById('multi-stage');
+    stage.style.width = Math.round(CARD_W * mScale) + 'px';
+    stage.style.height = Math.round(CARD_H * mScale) + 'px';
+    document.getElementById('multi-card').style.transform = `scale(${mScale})`;
+    document.getElementById('multi-label').textContent = `Post Preview — ${CARD_W}×${CARD_H}px (shown at ${Math.round(mScale * 100)}%)`;
+  }
+
+  const readyEntries = () => multiEntries.filter(e => e.pi !== '' && inventory[+e.pi]);
+  let mSeq = 0;
+  async function buildMultiCard(opts = {}) {
+    const ready = readyEntries();
+    const wrap = document.getElementById('multi-wrap');
+    const dlBtn = document.getElementById('multi-download-btn');
+    if (!ready.length) { wrap.classList.remove('visible'); dlBtn.disabled = true; return; }
+    const seq = ++mSeq;
+    wrap.classList.add('visible');
+    await renderMultiInto(document.getElementById('multi-card'), ready);
+    if (seq !== mSeq) return;
+    updateMultiScale();
+    dlBtn.disabled = false;
+    if (opts.scroll) wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function multiRefresh() { buildMultiCard({ scroll: false }); }
+
+  async function downloadMulti() {
+    const ready = readyEntries();
+    if (!ready.length) return;
+    document.getElementById('loading').classList.add('show');
+    try {
+      await Promise.all(multiEntries.map(e => e.pending));
+      const hires = document.getElementById('preorder-card-hires');
+      const bg = await renderMultiInto(hires, ready);
+      await new Promise(r => setTimeout(r, 400));
+      const canvas = await html2canvas(hires, { scale: 2, backgroundColor: bg, useCORS: true, allowTaint: true, logging: false,
+                                                width: CARD_W, height: CARD_H, windowWidth: CARD_W });
+      const out = document.createElement('canvas');
+      out.width = CARD_W; out.height = CARD_H;
+      const octx = out.getContext('2d');
+      octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = 'high';
+      octx.drawImage(canvas, 0, 0, CARD_W, CARD_H);
+      const link = document.createElement('a');
+      link.download = `CDC_PreOrder_Multi_${ready.length}items.png`;
+      link.href = out.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      alert('Download failed: ' + err.message);
+      console.error(err);
+    } finally {
+      document.getElementById('loading').classList.remove('show');
+    }
+  }
+
+  function multiInit() {
+    multiEntries = [newEntry(), newEntry()];
+    multiRenderEditors();
+
+    const card = document.getElementById('multi-card');
+    let drag = null;
+    card.addEventListener('pointerdown', ev => {
+      const fr = ev.target.closest('[data-m-frame]'); if (!fr) return;
+      const e = mEntry(+fr.dataset.mFrame); if (!e) return;
+      drag = { e, x: ev.clientX, y: ev.clientY, px: e.panX, py: e.panY, fr };
+      card.setPointerCapture(ev.pointerId); fr.style.cursor = 'grabbing'; ev.preventDefault();
+    });
+    card.addEventListener('pointermove', ev => {
+      if (!drag) return;
+      drag.e.panX = clamp(drag.px + (ev.clientX - drag.x) / mScale, -1000, 1000);
+      drag.e.panY = clamp(drag.py + (ev.clientY - drag.y) / mScale, -1000, 1000);
+      applyEntryAdjust(drag.e);
+    });
+    const end = () => { if (drag) drag.fr.style.cursor = 'grab'; drag = null; };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', end);
+    card.addEventListener('wheel', ev => {
+      const fr = ev.target.closest('[data-m-frame]'); if (!fr) return;
+      const e = mEntry(+fr.dataset.mFrame); if (!e) return;
+      ev.preventDefault();
+      e.zoom = clamp(e.zoom * (ev.deltaY < 0 ? 1.06 : 1 / 1.06), 0.3, 4);
+      applyEntryAdjust(e);
+    }, { passive: false });
+
+    let t;
+    ['multi-headline', 'multi-deadline'].forEach(id =>
+      document.getElementById(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(multiRefresh, 250); }));
+  }
+
+  // ─────────────────────────────────────
   // BOOT
   // ─────────────────────────────────────
   let deadlineTimer;
@@ -1338,11 +1784,12 @@
     clearTimeout(deadlineTimer);
     deadlineTimer = setTimeout(refreshPreview, 250);
   });
-  window.addEventListener('resize', updatePreviewScale);
+  window.addEventListener('resize', () => { updatePreviewScale(); updateMultiScale(); });
 
   addLogoUpload();
   initProductImageUpload();
   initImageAdjust();
+  multiInit();
   init();
 </script>
 </body>
