@@ -291,6 +291,15 @@
     .entry-card details[open] summary { color: var(--gold); margin-bottom: 0.6rem; }
     .entry-card .theme-btn { padding: 0.5rem 0.9rem; font-size: 0.62rem; }
 
+    /* Text & colour controls */
+    .text-group { max-width: 100%; margin-top: 1.2rem; }
+    .text-group-title { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1.05rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.5rem; }
+    .swatches { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .swatch { width: 40px; height: 30px; border: 2px solid rgba(255,255,255,0.2); cursor: pointer; background: rgba(255,255,255,0.05); color: var(--steel); font-family: 'Space Mono', monospace; font-size: 0.55rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 0; }
+    .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px var(--gold); }
+    .adjust-row .theme-toggle { margin: 0; }
+    .adjust-row .theme-toggle .theme-btn { padding: 0.45rem 0.8rem; font-size: 0.6rem; }
+
     /* ── LIVE PREVIEW (card is rendered at true size, then scaled to fit the page) ── */
     .preview-wrap { max-width: 900px; margin: 0 auto; display: none; padding: 0 0 1rem; }
     .preview-wrap.visible { display: block; }
@@ -555,6 +564,8 @@
       <input type="text" id="ann-note" placeholder="Small print shown at the bottom">
     </div>
   </div>
+
+  <div class="controls" id="ann-text-panel" style="border-top-color:var(--red);"></div>
 
   <div class="controls" style="border-top-color:var(--blue);">
     <h2 style="color:var(--paper);">Image (optional)</h2>
@@ -1881,6 +1892,16 @@
   let annImage = null;                                          // { src, meta }
   const annEntry = { id: 'a', fit: 'contain', zoom: 1, panX: 0, panY: 0 };
   let annScale = 1;
+  const BRAND = { blue: '#2C5FAE', red: '#E13239', yellow: '#FFC72C' };
+  const annStyleDefault = () => ({
+    head:  { scale: 1, x: 0, y: 0, align: 'left', color: '' },
+    body:  { scale: 1, x: 0, y: 0, align: 'left', color: '' },
+    badge: { color: '' },
+    hl:    { color: '' }
+  });
+  let annStyle = annStyleDefault();
+  const textOn = c => (c === 'yellow' ? '#14161C' : '#fff');   // readable text on each brand colour
+  const justifyFor = a => (a === 'center' ? 'center' : a === 'right' ? 'flex-end' : 'flex-start');
 
   const annVal = id => document.getElementById(id).value;
 
@@ -1902,17 +1923,18 @@
   }
 
   function annBodyHTML(text, T, accent) {
-    const bodyColor = cardTheme === 'dark' ? '#D5D9E2' : '#2B303B';
+    const st = annStyle.body;
+    const bodyColor = st.color ? BRAND[st.color] : (cardTheme === 'dark' ? '#D5D9E2' : '#2B303B');
     const inline = s => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, `<strong style="color:${T.eyebrow};font-weight:700;">$1</strong>`);
     const out = [];
     text.split(/\r?\n/).forEach(raw => {
       const line = raw.trim();
       if (!line) { out.push('<div style="height:14px;"></div>'); return; }
       const b = line.match(/^[-•*]\s+(.*)$/);
-      if (b) out.push(`<div style="display:flex;gap:16px;margin:0 0 10px;"><span style="flex:none;width:0.38em;height:0.38em;margin-top:0.52em;background:${accent};"></span><span style="min-width:0;">${inline(b[1])}</span></div>`);
+      if (b) out.push(`<div style="display:flex;gap:16px;margin:0 0 10px;justify-content:${justifyFor(st.align)};"><span style="flex:none;width:0.38em;height:0.38em;margin-top:0.52em;background:${accent};"></span><span style="min-width:0;">${inline(b[1])}</span></div>`);
       else out.push(`<p style="margin:0 0 8px;">${inline(line)}</p>`);
     });
-    return `<div data-a-body="1" style="flex:1;min-height:0;overflow:hidden;padding-top:24px;font-family:'Poppins',sans-serif;font-weight:500;font-size:34px;line-height:1.4;color:${bodyColor};">${out.join('')}</div>`;
+    return `<div data-a-body="1" data-a-drag="body" style="flex:1;min-height:0;overflow:hidden;padding-top:24px;font-family:'Poppins',sans-serif;font-weight:500;font-size:34px;line-height:1.4;color:${bodyColor};text-align:${st.align};transform:translate(${st.x}px,${st.y}px);cursor:move;">${out.join('')}</div>`;
   }
 
   function buildAnnHTML() {
@@ -1943,7 +1965,7 @@
       ? `<div style="flex:none;margin-top:24px;height:${imgH}px;display:flex;flex-direction:column;">${mFrameHTML(annEntry, annImage, T, 'flex:1;min-height:0;', 26)}</div>` : '';
 
     const highlight = (hlLabel || hlText) ? `
-      <div style="position:relative;z-index:2;flex:none;margin:18px 56px 0;background:${GOLD};color:#14161C;padding:16px 26px;display:flex;align-items:center;justify-content:space-between;gap:24px;">
+      <div style="position:relative;z-index:2;flex:none;margin:18px 56px 0;background:${annStyle.hl.color ? BRAND[annStyle.hl.color] : GOLD};color:${textOn(annStyle.hl.color || 'yellow')};padding:16px 26px;display:flex;align-items:center;justify-content:space-between;gap:24px;">
         ${hlLabel ? `<span style="${label}font-size:15px;letter-spacing:0.18em;">${escapeHtml(hlLabel)}</span>` : '<span></span>'}
         <span style="font-family:'Rajdhani',sans-serif;font-size:40px;font-weight:700;line-height:1.05;text-align:right;">${escapeHtml(hlText)}</span>
       </div>` : '';
@@ -1960,11 +1982,11 @@
       ${stripe(14)}
       <div style="position:relative;z-index:2;flex:none;display:flex;justify-content:space-between;align-items:center;padding:26px 56px 0;">
         ${logoTag}
-        <div style="display:inline-block;transform:skewX(-12deg);background:${RED};"><span style="display:inline-block;transform:skewX(12deg);${label}font-size:15px;letter-spacing:0.15em;color:#fff;padding:8px 22px;">${escapeHtml(badge)}</span></div>
+        <div style="display:inline-block;transform:skewX(-12deg);background:${annStyle.badge.color ? BRAND[annStyle.badge.color] : RED};"><span style="display:inline-block;transform:skewX(12deg);${label}font-size:15px;letter-spacing:0.15em;color:${textOn(annStyle.badge.color || 'red')};padding:8px 22px;">${escapeHtml(badge)}</span></div>
       </div>
       <div style="position:relative;z-index:2;flex:1;min-height:0;display:flex;flex-direction:column;padding:0 56px;">
-        <div style="flex:${heroOnly ? '1' : 'none'};min-height:0;display:flex;flex-direction:column;justify-content:center;padding-top:${heroOnly ? 0 : 26}px;">
-          <h2 data-a-head="1" data-flex="${heroOnly ? 1 : 0}" style="font-family:'Rajdhani',sans-serif;font-size:96px;font-weight:700;line-height:0.95;color:${T.headline};text-transform:uppercase;letter-spacing:-0.01em;word-break:break-word;white-space:pre-line;">${escapeHtml(headline)}</h2>
+        <div data-a-drag="head" style="flex:${heroOnly ? '1' : 'none'};min-height:0;display:flex;flex-direction:column;justify-content:center;padding-top:${heroOnly ? 0 : 26}px;transform:translate(${annStyle.head.x}px,${annStyle.head.y}px);cursor:move;">
+          <h2 data-a-head="1" data-flex="${heroOnly ? 1 : 0}" style="text-align:${annStyle.head.align};font-family:'Rajdhani',sans-serif;font-size:96px;font-weight:700;line-height:0.95;color:${annStyle.head.color ? BRAND[annStyle.head.color] : T.headline};text-transform:uppercase;letter-spacing:-0.01em;word-break:break-word;white-space:pre-line;">${escapeHtml(headline)}</h2>
           <div style="margin-top:18px;width:100%;">${stripe(5)}</div>
         </div>
         ${imageBlock}
@@ -1988,11 +2010,14 @@
       let size = flex ? 150 : 96;
       h.style.fontSize = size + 'px';
       while (h.offsetHeight > maxH && size > 36) { size -= 2; h.style.fontSize = size + 'px'; }
+      h.style.fontSize = (size * annStyle.head.scale) + 'px';      // manual size on top of the auto-fit
     }
     const b = root.querySelector('[data-a-body]');
     if (b) {
       let size = 34; b.style.fontSize = size + 'px';
       while (b.scrollHeight > b.clientHeight + 1 && size > 16) { size -= 1; b.style.fontSize = size + 'px'; }
+      b.style.fontSize = (size * annStyle.body.scale) + 'px';
+      b.style.overflow = 'visible';                                // never clip text the user has enlarged or moved
     }
   }
 
@@ -2063,7 +2088,79 @@
     annResetAdjust(); renderAnnImageStatus(); annRefresh();
   }
 
+  function applyTextTransforms() {
+    ['head', 'body'].forEach(k => {
+      const el = document.querySelector(`#ann-card [data-a-drag="${k}"]`);
+      if (el) el.style.transform = `translate(${annStyle[k].x}px,${annStyle[k].y}px)`;
+      const set = (f, val, text) => {
+        const inp = document.getElementById(`ann-t-${k}-${f}`);
+        if (inp && document.activeElement !== inp) inp.value = val;
+        const out = document.getElementById(`ann-t-${k}-${f}-out`); if (out) out.textContent = text;
+      };
+      set('x', Math.round(annStyle[k].x), Math.round(annStyle[k].x));
+      set('y', Math.round(annStyle[k].y), Math.round(annStyle[k].y));
+    });
+  }
+
+  function annBuildTextPanel() {
+    const panel = document.getElementById('ann-text-panel');
+    const sw = (k, withAuto) => (withAuto ? ['', 'blue', 'red', 'yellow'] : ['blue', 'red', 'yellow']).map(c =>
+      `<button type="button" class="swatch ${annStyle[k].color === c ? 'active' : ''}" data-swatch="${k}" data-color="${c}" title="${c || 'Auto (theme colour)'}" style="${c ? 'background:' + BRAND[c] : ''}">${c ? '' : 'Auto'}</button>`).join('');
+    const group = (k, title) => `
+      <div class="text-group">
+        <div class="text-group-title">${title}</div>
+        <div class="adjust-box">
+          <div class="adjust-row"><span>Size</span><input type="range" id="ann-t-${k}-scale" min="30" max="250" value="${Math.round(annStyle[k].scale * 100)}"><output id="ann-t-${k}-scale-out">${Math.round(annStyle[k].scale * 100)}%</output></div>
+          <div class="adjust-row"><span>Left / Right</span><input type="range" id="ann-t-${k}-x" min="-500" max="500" value="${annStyle[k].x}"><output id="ann-t-${k}-x-out">${annStyle[k].x}</output></div>
+          <div class="adjust-row"><span>Up / Down</span><input type="range" id="ann-t-${k}-y" min="-700" max="700" value="${annStyle[k].y}"><output id="ann-t-${k}-y-out">${annStyle[k].y}</output></div>
+          <div class="adjust-row"><span>Align</span>
+            <div class="theme-toggle">${['left', 'center', 'right'].map(a => `<button type="button" class="theme-btn ${annStyle[k].align === a ? 'active' : ''}" data-align="${k}" data-value="${a}">${a}</button>`).join('')}</div><output></output></div>
+          <div class="adjust-row"><span>Colour</span><div class="swatches">${sw(k, true)}</div><output></output></div>
+        </div>
+      </div>`;
+    panel.innerHTML = `
+      <h2 style="color:var(--paper);">Text &amp; Colours</h2>
+      ${group('head', 'Headline')}
+      ${group('body', 'Message')}
+      <div class="text-group">
+        <div class="text-group-title">Bars</div>
+        <div class="adjust-box">
+          <div class="adjust-row"><span>Badge</span><div class="swatches">${sw('badge', true)}</div><output></output></div>
+          <div class="adjust-row"><span>Highlight bar</span><div class="swatches">${sw('hl', true)}</div><output></output></div>
+          <div class="adjust-foot"><span>Tip: on a computer you can also drag the headline or message directly in the preview. "Auto" follows the theme.</span><button type="button" id="ann-text-reset">Reset all</button></div>
+        </div>
+      </div>`;
+
+    let t;
+    panel.addEventListener('input', e => {
+      const m = e.target.id.match(/^ann-t-(head|body)-(scale|x|y)$/); if (!m) return;
+      const [, k, f] = m;
+      if (f === 'scale') {
+        annStyle[k].scale = clamp(e.target.value / 100, 0.3, 2.5);
+        document.getElementById(`ann-t-${k}-scale-out`).textContent = Math.round(annStyle[k].scale * 100) + '%';
+        clearTimeout(t); t = setTimeout(annRefresh, 60);
+      } else {
+        annStyle[k][f] = +e.target.value; applyTextTransforms();
+      }
+    });
+    panel.addEventListener('click', e => {
+      const sB = e.target.closest('[data-swatch]'), aB = e.target.closest('[data-align]');
+      if (sB) {
+        const k = sB.dataset.swatch; annStyle[k].color = sB.dataset.color;
+        panel.querySelectorAll(`[data-swatch="${k}"]`).forEach(b => b.classList.toggle('active', b === sB));
+        annRefresh();
+      } else if (aB) {
+        const k = aB.dataset.align; annStyle[k].align = aB.dataset.value;
+        panel.querySelectorAll(`[data-align="${k}"]`).forEach(b => b.classList.toggle('active', b === aB));
+        annRefresh();
+      } else if (e.target.id === 'ann-text-reset') {
+        annStyle = annStyleDefault(); annBuildTextPanel(); annRefresh();
+      }
+    });
+  }
+
   function annInit() {
+    annBuildTextPanel();
     document.getElementById('ann-upload').addEventListener('change', function () {
       const file = this.files[0]; if (!file) return;
       const reader = new FileReader();
@@ -2101,6 +2198,24 @@
     const end = () => { if (drag) drag.fr.style.cursor = 'grab'; drag = null; };
     card.addEventListener('pointerup', end);
     card.addEventListener('pointercancel', end);
+    // mouse-drag the headline / message block (touch uses the sliders so page scrolling still works)
+    let tdrag = null;
+    card.addEventListener('pointerdown', ev => {
+      if (ev.pointerType !== 'mouse' || ev.target.closest('[data-m-frame]')) return;
+      const el = ev.target.closest('[data-a-drag]'); if (!el) return;
+      const k = el.dataset.aDrag;
+      tdrag = { k, x: ev.clientX, y: ev.clientY, px: annStyle[k].x, py: annStyle[k].y };
+      card.setPointerCapture(ev.pointerId); ev.preventDefault();
+    });
+    card.addEventListener('pointermove', ev => {
+      if (!tdrag) return;
+      annStyle[tdrag.k].x = Math.round(clamp(tdrag.px + (ev.clientX - tdrag.x) / annScale, -500, 500));
+      annStyle[tdrag.k].y = Math.round(clamp(tdrag.py + (ev.clientY - tdrag.y) / annScale, -700, 700));
+      applyTextTransforms();
+    });
+    const tend = () => { tdrag = null; };
+    card.addEventListener('pointerup', tend);
+    card.addEventListener('pointercancel', tend);
     card.addEventListener('wheel', ev => {
       if (!ev.target.closest('[data-m-frame]')) return;
       ev.preventDefault();
