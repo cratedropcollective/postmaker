@@ -355,6 +355,7 @@
 <div class="tabs">
   <button type="button" class="tab-btn active" id="tab-btn-card" onclick="showTab('card')">Card Maker</button>
   <button type="button" class="tab-btn" id="tab-btn-multi" onclick="showTab('multi')">Multi-Product Post</button>
+  <button type="button" class="tab-btn" id="tab-btn-ann" onclick="showTab('ann')">Announcement Post</button>
   <button type="button" class="tab-btn" id="tab-btn-caption" onclick="showTab('caption')">Caption Maker</button>
 </div>
 
@@ -496,6 +497,100 @@
     <p class="preview-label" id="multi-label">Post Preview</p>
     <div class="preview-stage" id="multi-stage">
       <div id="multi-card" style="position:absolute;left:0;top:0;transform-origin:top left;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ANNOUNCEMENT POST -->
+<div class="tab-panel" id="tab-ann" hidden>
+  <div class="controls">
+    <h2>Announcement Post</h2>
+    <div class="field-grid">
+      <div>
+        <label>Badge</label>
+        <input type="text" id="ann-badge" list="ann-badges" value="Announcement" placeholder="Announcement">
+        <datalist id="ann-badges">
+          <option value="Announcement"><option value="Notice"><option value="Restock"><option value="Schedule Update">
+          <option value="Giveaway"><option value="Reminder"><option value="Now Open"><option value="Sale">
+        </datalist>
+      </div>
+      <div>
+        <label>Post Theme</label>
+        <div class="theme-toggle">
+          <button type="button" id="at-dark-btn" class="theme-btn active" onclick="setTheme('dark')">Dark</button>
+          <button type="button" id="at-light-btn" class="theme-btn" onclick="setTheme('light')">Light</button>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:1.1rem;">
+      <label>Headline</label>
+      <textarea id="ann-headline" rows="2" placeholder="Store closed for inventory&#10;(Type a headline to start the preview)"></textarea>
+    </div>
+    <div style="margin-top:1.1rem;">
+      <label>Message</label>
+      <textarea id="ann-body" rows="7" placeholder="Write your announcement here.&#10;&#10;Blank line = new paragraph.&#10;- Start a line with a dash for a bullet point&#10;**Double asterisks** make text stand out."></textarea>
+    </div>
+    <div class="field-grid" style="margin-top:1.1rem;">
+      <div>
+        <label>Highlight Label (optional)</label>
+        <input type="text" id="ann-hl-label" placeholder="e.g. Effective Date">
+      </div>
+      <div>
+        <label>Highlight Text (optional)</label>
+        <input type="text" id="ann-hl-text" placeholder="e.g. January 5, 2027">
+      </div>
+    </div>
+    <div class="field-grid" style="margin-top:1.1rem;">
+      <div>
+        <label>Call-to-Action Label (optional)</label>
+        <input type="text" id="ann-cta-label" value="Learn more at" placeholder="Learn more at">
+      </div>
+      <div>
+        <label>Call-to-Action Text (optional)</label>
+        <input type="text" id="ann-cta-text" value="cratedrop.co" placeholder="cratedrop.co">
+      </div>
+    </div>
+    <div style="margin-top:1.1rem;">
+      <label>Footnote (optional)</label>
+      <input type="text" id="ann-note" placeholder="Small print shown at the bottom">
+    </div>
+  </div>
+
+  <div class="controls" style="border-top-color:var(--blue);">
+    <h2 style="color:var(--paper);">Image (optional)</h2>
+    <label>Upload an image</label>
+    <input type="file" id="ann-upload" accept="image/*"
+      style="font-size:0.85rem;color:#94a3b8;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);padding:0.6rem 1rem;width:100%;cursor:pointer;">
+    <div class="image-feedback">
+      <div class="thumb empty" id="ann-thumb"></div>
+      <span class="image-note" id="ann-img-note">No image — the message gets the full space.</span>
+      <button type="button" id="ann-img-btn" class="danger" hidden onclick="annRemoveImage()">Remove</button>
+    </div>
+    <div style="margin-top:1.1rem;">
+      <label>Image Fit</label>
+      <div class="theme-toggle">
+        <button type="button" id="ann-fit-contain" class="theme-btn active" onclick="annSetFit('contain')">Fit · whole image</button>
+        <button type="button" id="ann-fit-cover" class="theme-btn" onclick="annSetFit('cover')">Fill · crop to frame</button>
+      </div>
+    </div>
+    <div class="adjust-box" style="margin-top:1.1rem;">
+      <div class="adjust-row"><span>Frame Height</span><input type="range" id="ann-h" min="200" max="700" value="460"><output id="ann-h-out">460</output></div>
+      <div class="adjust-row"><span>Size</span><input type="range" id="ann-zoom" min="30" max="400" value="100"><output id="ann-zoom-out">100%</output></div>
+      <div class="adjust-row"><span>Left / Right</span><input type="range" id="ann-x" min="-600" max="600" value="0"><output id="ann-x-out">0</output></div>
+      <div class="adjust-row"><span>Up / Down</span><input type="range" id="ann-y" min="-600" max="600" value="0"><output id="ann-y-out">0</output></div>
+      <div class="adjust-foot"><span>Tip: drag the image in the preview to move it, scroll over it to zoom.</span><button type="button" onclick="annResetAdjust()">Reset</button></div>
+    </div>
+  </div>
+
+  <div class="action-row" style="margin-top:0;">
+    <button class="btn btn-primary" onclick="buildAnn({ scroll: true })">Jump to Preview</button>
+    <button class="btn btn-download" id="ann-download-btn" disabled onclick="downloadAnn()">Download PNG</button>
+  </div>
+
+  <div class="preview-wrap" id="ann-wrap">
+    <p class="preview-label" id="ann-label">Post Preview</p>
+    <div class="preview-stage" id="ann-stage">
+      <div id="ann-card" style="position:absolute;left:0;top:0;transform-origin:top left;"></div>
     </div>
   </div>
 </div>
@@ -835,7 +930,10 @@
     document.getElementById('mt-dark-btn').classList.toggle('active', theme === 'dark');
     document.getElementById('mt-light-btn').classList.toggle('active', theme === 'light');
     refreshPreview();
+    document.getElementById('at-dark-btn').classList.toggle('active', theme === 'dark');
+    document.getElementById('at-light-btn').classList.toggle('active', theme === 'light');
     if (multiEntries.some(e => e.pi !== '')) buildMultiCard();
+    annRefresh();
   }
 
   // ─────────────────────────────────────
@@ -1199,12 +1297,13 @@
   // TABS
   // ─────────────────────────────────────
   function showTab(name) {
-    ['card', 'multi', 'caption'].forEach(t => {
+    ['card', 'multi', 'ann', 'caption'].forEach(t => {
       document.getElementById('tab-' + t).hidden = (t !== name);
       document.getElementById('tab-btn-' + t).classList.toggle('active', t === name);
     });
     if (name === 'card') updatePreviewScale();
     if (name === 'multi') updateMultiScale();
+    if (name === 'ann') { annRefresh(); updateAnnScale(); }
   }
 
   // ─────────────────────────────────────
@@ -1777,6 +1876,267 @@
   }
 
   // ─────────────────────────────────────
+  // ANNOUNCEMENT POST (generic page announcements, same look as the pre-order posts)
+  // ─────────────────────────────────────
+  let annImage = null;                                          // { src, meta }
+  const annEntry = { id: 'a', fit: 'contain', zoom: 1, panX: 0, panY: 0 };
+  let annScale = 1;
+
+  const annVal = id => document.getElementById(id).value;
+
+  // Phone photos are huge — shrink them so the post stays fast to render and export.
+  function downscaleImage(src, max = 1800) {
+    return new Promise(resolve => {
+      const im = new Image();
+      im.onload = () => {
+        const r = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+        if (r >= 1) return resolve(src);
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.naturalWidth * r); c.height = Math.round(im.naturalHeight * r);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        resolve(/^data:image\/png/.test(src) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.92));
+      };
+      im.onerror = () => resolve(src);
+      im.src = src;
+    });
+  }
+
+  function annBodyHTML(text, T, accent) {
+    const bodyColor = cardTheme === 'dark' ? '#D5D9E2' : '#2B303B';
+    const inline = s => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, `<strong style="color:${T.eyebrow};font-weight:700;">$1</strong>`);
+    const out = [];
+    text.split(/\r?\n/).forEach(raw => {
+      const line = raw.trim();
+      if (!line) { out.push('<div style="height:14px;"></div>'); return; }
+      const b = line.match(/^[-•*]\s+(.*)$/);
+      if (b) out.push(`<div style="display:flex;gap:16px;margin:0 0 10px;"><span style="flex:none;width:0.38em;height:0.38em;margin-top:0.52em;background:${accent};"></span><span style="min-width:0;">${inline(b[1])}</span></div>`);
+      else out.push(`<p style="margin:0 0 8px;">${inline(line)}</p>`);
+    });
+    return `<div data-a-body="1" style="flex:1;min-height:0;overflow:hidden;padding-top:24px;font-family:'Poppins',sans-serif;font-weight:500;font-size:34px;line-height:1.4;color:${bodyColor};">${out.join('')}</div>`;
+  }
+
+  function buildAnnHTML() {
+    const T = THEMES[cardTheme];
+    const BLUE = '#2C5FAE', RED = '#E13239', GOLD = '#FFC72C', STEEL = '#6B7280';
+    const label = `font-family:'Space Mono',monospace;font-weight:700;text-transform:uppercase;`;
+    const badge = annVal('ann-badge').trim() || 'Announcement';
+    const headline = annVal('ann-headline').trim();
+    const body = annVal('ann-body').trim();
+    const hlLabel = annVal('ann-hl-label').trim(), hlText = annVal('ann-hl-text').trim();
+    const ctaLabel = annVal('ann-cta-label').trim(), ctaText = annVal('ann-cta-text').trim();
+    const note = annVal('ann-note').trim();
+    const hasImg = !!annImage, hasBody = !!body;
+    const imgH = +annVal('ann-h') || 460;
+    const heroOnly = !hasBody && !hasImg;
+
+    const logoTag = logoBase64
+      ? `<img src="${logoBase64}" style="height:64px;width:auto;display:block;" alt="CDC Logo">`
+      : `<div style="font-family:'Rajdhani',sans-serif;font-size:2rem;font-weight:700;text-transform:uppercase;color:${T.wordmarkPlain};line-height:1;">CRATE<span style="color:${BLUE};">DROP</span> <span style="color:${GOLD};">COLLECTIVE</span></div>`;
+    const stripe = (h, colors = [BLUE, RED, GOLD]) => `
+      <div style="position:relative;z-index:2;display:flex;flex:none;height:${h}px;width:100%;">
+        <div style="flex:1;transform:skewX(-25deg);margin:0 -3px;background:${colors[0]};"></div>
+        <div style="flex:1;transform:skewX(-25deg);margin:0 -3px;background:${colors[1]};"></div>
+        <div style="flex:1;transform:skewX(-25deg);margin:0 -3px;background:${colors[2]};"></div>
+      </div>`;
+
+    const imageBlock = hasImg
+      ? `<div style="flex:none;margin-top:24px;height:${imgH}px;display:flex;flex-direction:column;">${mFrameHTML(annEntry, annImage, T, 'flex:1;min-height:0;', 26)}</div>` : '';
+
+    const highlight = (hlLabel || hlText) ? `
+      <div style="position:relative;z-index:2;flex:none;margin:18px 56px 0;background:${GOLD};color:#14161C;padding:16px 26px;display:flex;align-items:center;justify-content:space-between;gap:24px;">
+        ${hlLabel ? `<span style="${label}font-size:15px;letter-spacing:0.18em;">${escapeHtml(hlLabel)}</span>` : '<span></span>'}
+        <span style="font-family:'Rajdhani',sans-serif;font-size:40px;font-weight:700;line-height:1.05;text-align:right;">${escapeHtml(hlText)}</span>
+      </div>` : '';
+
+    const cta = ctaText ? `
+      <div style="position:relative;z-index:2;flex:none;margin:18px 56px 0;background:${T.ctaBg};padding:16px 26px;border-left:4px solid ${GOLD};display:flex;align-items:center;justify-content:space-between;gap:16px;">
+        <span style="${label}font-size:14px;letter-spacing:0.2em;color:${T.ctaLabel};">${escapeHtml(ctaLabel)}</span>
+        <span style="font-family:'Rajdhani',sans-serif;font-size:32px;font-weight:700;color:${T.ctaUrl};">${escapeHtml(ctaText)}</span>
+      </div>` : '';
+
+    return `
+      <div style="position:absolute;width:220px;height:220px;right:-60px;bottom:140px;border:8px solid ${T.sqA};transform:rotate(12deg);pointer-events:none;z-index:1;"></div>
+      <div style="position:absolute;width:160px;height:160px;left:-40px;top:300px;border:8px solid ${T.sqB};transform:rotate(-12deg);pointer-events:none;z-index:1;"></div>
+      ${stripe(14)}
+      <div style="position:relative;z-index:2;flex:none;display:flex;justify-content:space-between;align-items:center;padding:26px 56px 0;">
+        ${logoTag}
+        <div style="display:inline-block;transform:skewX(-12deg);background:${RED};"><span style="display:inline-block;transform:skewX(12deg);${label}font-size:15px;letter-spacing:0.15em;color:#fff;padding:8px 22px;">${escapeHtml(badge)}</span></div>
+      </div>
+      <div style="position:relative;z-index:2;flex:1;min-height:0;display:flex;flex-direction:column;padding:0 56px;">
+        <div style="flex:${heroOnly ? '1' : 'none'};min-height:0;display:flex;flex-direction:column;justify-content:center;padding-top:${heroOnly ? 0 : 26}px;">
+          <h2 data-a-head="1" data-flex="${heroOnly ? 1 : 0}" style="font-family:'Rajdhani',sans-serif;font-size:96px;font-weight:700;line-height:0.95;color:${T.headline};text-transform:uppercase;letter-spacing:-0.01em;word-break:break-word;white-space:pre-line;">${escapeHtml(headline)}</h2>
+          <div style="margin-top:18px;width:100%;">${stripe(5)}</div>
+        </div>
+        ${imageBlock}
+        ${hasBody ? annBodyHTML(body, T, GOLD) : ''}
+      </div>
+      ${highlight}
+      ${cta}
+      <div style="position:relative;z-index:2;flex:none;padding:18px 56px 0;display:flex;justify-content:${note ? 'space-between' : 'flex-end'};align-items:flex-end;gap:24px;">
+        ${note ? `<div style="font-family:'Poppins',sans-serif;font-style:italic;font-size:14px;font-weight:500;color:${STEEL};max-width:640px;line-height:1.55;">${escapeHtml(note)}</div>` : ''}
+        <div style="font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;letter-spacing:0.04em;color:${BLUE};">@CrateDropCollective</div>
+      </div>
+      <div style="flex:none;height:16px;"></div>
+      ${stripe(14, [GOLD, RED, BLUE])}`;
+  }
+
+  function fitAnn(root) {
+    const h = root.querySelector('[data-a-head]');
+    if (h) {
+      const flex = h.dataset.flex === '1';
+      const maxH = flex ? Math.max(120, h.parentElement.clientHeight - 60) : 300;
+      let size = flex ? 150 : 96;
+      h.style.fontSize = size + 'px';
+      while (h.offsetHeight > maxH && size > 36) { size -= 2; h.style.fontSize = size + 'px'; }
+    }
+    const b = root.querySelector('[data-a-body]');
+    if (b) {
+      let size = 34; b.style.fontSize = size + 'px';
+      while (b.scrollHeight > b.clientHeight + 1 && size > 16) { size -= 1; b.style.fontSize = size + 'px'; }
+    }
+  }
+
+  async function renderAnnInto(el) {
+    const T = THEMES[cardTheme];
+    const isPrev = el.id === 'ann-card';
+    el.style.cssText = `width:${CARD_W}px;height:${CARD_H}px;background:${T.cardBg};position:${isPrev ? 'absolute' : 'relative'};${isPrev ? 'left:0;top:0;transform-origin:top left;' : ''}overflow:hidden;display:flex;flex-direction:column;font-family:'Poppins',sans-serif;`;
+    el.innerHTML = buildAnnHTML();
+    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+    fitAnn(el);
+    return T.cardBg;
+  }
+
+  function updateAnnScale() {
+    const wrap = document.getElementById('ann-wrap');
+    if (!wrap.classList.contains('visible') || !wrap.clientWidth) return;
+    annScale = Math.min(1, wrap.clientWidth / CARD_W);
+    const stage = document.getElementById('ann-stage');
+    stage.style.width = Math.round(CARD_W * annScale) + 'px';
+    stage.style.height = Math.round(CARD_H * annScale) + 'px';
+    document.getElementById('ann-card').style.transform = `scale(${annScale})`;
+    document.getElementById('ann-label').textContent = `Post Preview — ${CARD_W}×${CARD_H}px (shown at ${Math.round(annScale * 100)}%)`;
+  }
+
+  let annSeq = 0;
+  async function buildAnn(opts = {}) {
+    const wrap = document.getElementById('ann-wrap'), dl = document.getElementById('ann-download-btn');
+    if (!annVal('ann-headline').trim()) { wrap.classList.remove('visible'); dl.disabled = true; return; }
+    const seq = ++annSeq;
+    wrap.classList.add('visible');
+    await renderAnnInto(document.getElementById('ann-card'));
+    if (seq !== annSeq) return;
+    updateAnnScale();
+    dl.disabled = false;
+    if (opts.scroll) wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  const annRefresh = () => buildAnn({ scroll: false });
+
+  function applyAnnTransform() {
+    const inner = document.querySelector('#ann-card [data-m-inner]');
+    if (inner) inner.style.transform = `translate(${annEntry.panX}px,${annEntry.panY}px) scale(${annEntry.zoom})`;
+    const set = (k, val, text) => {
+      const el = document.getElementById('ann-' + k); if (el && document.activeElement !== el) el.value = val;
+      document.getElementById('ann-' + k + '-out').textContent = text;
+    };
+    set('zoom', Math.round(annEntry.zoom * 100), Math.round(annEntry.zoom * 100) + '%');
+    set('x', Math.round(annEntry.panX), Math.round(annEntry.panX));
+    set('y', Math.round(annEntry.panY), Math.round(annEntry.panY));
+  }
+  function annResetAdjust() { annEntry.zoom = 1; annEntry.panX = 0; annEntry.panY = 0; applyAnnTransform(); }
+  function annSetFit(fit) {
+    annEntry.fit = fit;
+    document.getElementById('ann-fit-contain').classList.toggle('active', fit === 'contain');
+    document.getElementById('ann-fit-cover').classList.toggle('active', fit === 'cover');
+    annRefresh();
+  }
+  function renderAnnImageStatus() {
+    const thumb = document.getElementById('ann-thumb'), note = document.getElementById('ann-img-note'), btn = document.getElementById('ann-img-btn');
+    thumb.classList.toggle('empty', !annImage);
+    thumb.style.backgroundImage = annImage ? `url(${annImage.src})` : '';
+    note.className = 'image-note' + (annImage ? ' ok' : '');
+    note.textContent = annImage ? 'Image added' : 'No image — the message gets the full space.';
+    btn.hidden = !annImage;
+  }
+  function annRemoveImage() {
+    annImage = null;
+    document.getElementById('ann-upload').value = '';
+    annResetAdjust(); renderAnnImageStatus(); annRefresh();
+  }
+
+  function annInit() {
+    document.getElementById('ann-upload').addEventListener('change', function () {
+      const file = this.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        const src = await downscaleImage(ev.target.result);
+        annImage = { src, meta: await analyzeImage(src) };
+        annResetAdjust(); renderAnnImageStatus(); annRefresh();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    let t;
+    ['ann-badge', 'ann-headline', 'ann-body', 'ann-hl-label', 'ann-hl-text', 'ann-cta-label', 'ann-cta-text', 'ann-note', 'ann-h']
+      .forEach(id => document.getElementById(id).addEventListener('input', () => {
+        if (id === 'ann-h') document.getElementById('ann-h-out').textContent = annVal('ann-h');
+        clearTimeout(t); t = setTimeout(annRefresh, 250);
+      }));
+    document.getElementById('ann-zoom').addEventListener('input', e => { annEntry.zoom = clamp(e.target.value / 100, 0.3, 4); applyAnnTransform(); });
+    document.getElementById('ann-x').addEventListener('input', e => { annEntry.panX = +e.target.value; applyAnnTransform(); });
+    document.getElementById('ann-y').addEventListener('input', e => { annEntry.panY = +e.target.value; applyAnnTransform(); });
+
+    const card = document.getElementById('ann-card');
+    let drag = null;
+    card.addEventListener('pointerdown', ev => {
+      const fr = ev.target.closest('[data-m-frame]'); if (!fr) return;
+      drag = { x: ev.clientX, y: ev.clientY, px: annEntry.panX, py: annEntry.panY, fr };
+      card.setPointerCapture(ev.pointerId); fr.style.cursor = 'grabbing'; ev.preventDefault();
+    });
+    card.addEventListener('pointermove', ev => {
+      if (!drag) return;
+      annEntry.panX = clamp(drag.px + (ev.clientX - drag.x) / annScale, -1000, 1000);
+      annEntry.panY = clamp(drag.py + (ev.clientY - drag.y) / annScale, -1000, 1000);
+      applyAnnTransform();
+    });
+    const end = () => { if (drag) drag.fr.style.cursor = 'grab'; drag = null; };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', end);
+    card.addEventListener('wheel', ev => {
+      if (!ev.target.closest('[data-m-frame]')) return;
+      ev.preventDefault();
+      annEntry.zoom = clamp(annEntry.zoom * (ev.deltaY < 0 ? 1.06 : 1 / 1.06), 0.3, 4);
+      applyAnnTransform();
+    }, { passive: false });
+  }
+
+  async function downloadAnn() {
+    if (!annVal('ann-headline').trim()) return;
+    document.getElementById('loading').classList.add('show');
+    try {
+      const hires = document.getElementById('preorder-card-hires');
+      const bg = await renderAnnInto(hires);
+      await new Promise(r => setTimeout(r, 400));
+      const canvas = await html2canvas(hires, { scale: 2, backgroundColor: bg, useCORS: true, allowTaint: true, logging: false,
+                                                width: CARD_W, height: CARD_H, windowWidth: CARD_W });
+      const out = document.createElement('canvas');
+      out.width = CARD_W; out.height = CARD_H;
+      const octx = out.getContext('2d');
+      octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = 'high';
+      octx.drawImage(canvas, 0, 0, CARD_W, CARD_H);
+      const link = document.createElement('a');
+      const slug = annVal('ann-headline').trim().replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 40);
+      link.download = `CDC_Announcement_${slug}.png`;
+      link.href = out.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      alert('Download failed: ' + err.message);
+      console.error(err);
+    } finally {
+      document.getElementById('loading').classList.remove('show');
+    }
+  }
+
+  // ─────────────────────────────────────
   // BOOT
   // ─────────────────────────────────────
   let deadlineTimer;
@@ -1784,12 +2144,13 @@
     clearTimeout(deadlineTimer);
     deadlineTimer = setTimeout(refreshPreview, 250);
   });
-  window.addEventListener('resize', () => { updatePreviewScale(); updateMultiScale(); });
+  window.addEventListener('resize', () => { updatePreviewScale(); updateMultiScale(); updateAnnScale(); });
 
   addLogoUpload();
   initProductImageUpload();
   initImageAdjust();
   multiInit();
+  annInit();
   init();
 </script>
 </body>
